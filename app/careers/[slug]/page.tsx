@@ -1,12 +1,13 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import SiteHeader from "@/app/components/SiteHeader";
 import { getCareersLocation } from "@/lib/careers";
 
-export default async function CareersPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ submitted?: string }> }) {
+export default async function CareersPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ submitted?: string; preview?: string; previewToken?: string }> }) {
   const { slug } = await params;
   const query = await searchParams;
-  const location = await getCareersLocation(slug);
+  const location = await getCareersLocation(slug, false, query.preview === "1", query.previewToken);
   if (!location) notFound();
+  if (location.availableLocations.find((item) => item.slug === slug)?.comingSoon) redirect(`/?location=${encodeURIComponent(slug)}`);
 
   return <main className="careers-page interior-page">
     <SiteHeader location={location} />

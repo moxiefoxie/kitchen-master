@@ -1,18 +1,12 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { serviceTimes } from "../reservationSchedule";
 
 const DEFAULT_RESERVATION_URL = "https://resy.com/cities/suwanee-ga/venues/kitchen-master-suwanee";
 
 function isoDate(date: Date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-}
-
-function serviceTimes(date: Date) {
-  const day = date.getDay();
-  if (day === 1) return [];
-  if (day === 5 || day === 6) return ["5:00 PM", "6:30 PM", "8:00 PM", "9:00 PM"];
-  return ["5:00 PM", "6:30 PM", "8:00 PM"];
 }
 
 function resyTime(time: string) {
@@ -32,11 +26,11 @@ export default function ResyEmbed({ locationName = "Suwanee", reservationUrl = D
     date.setDate(date.getDate() + index);
     return date;
   }), []);
-  const firstOpenDate = dates.find((date) => serviceTimes(date).length) ?? dates[0];
+  const firstOpenDate = dates.find((date) => serviceTimes(date, locationName).length) ?? dates[0];
   const [selectedDate, setSelectedDate] = useState(isoDate(firstOpenDate));
   const [partySize, setPartySize] = useState(2);
-  const [selectedTime, setSelectedTime] = useState(serviceTimes(firstOpenDate)[0] ?? "5:00 PM");
-  const isResy = reservationUrl.includes("resy.com");
+  const [selectedTime, setSelectedTime] = useState(serviceTimes(firstOpenDate, locationName)[0] ?? "5:00 PM");
+  const isResy = (() => { try { return new URL(reservationUrl).hostname === "resy.com"; } catch { return false; } })();
   const resyUrl = `${reservationUrl.split("?")[0]}?date=${selectedDate}&seats=${partySize}&time=${resyTime(selectedTime)}`;
   const interpolate = (value: string) => value.replaceAll("{{location}}", locationName);
   const eyebrow = interpolate(content?.eyebrow || "Reservations");
@@ -75,9 +69,9 @@ export default function ResyEmbed({ locationName = "Suwanee", reservationUrl = D
         <div className="reservation-dates" aria-label="Reservation dates and preferred times">
           {dates.map((date) => {
             const value = isoDate(date);
-            const times = serviceTimes(date);
+            const times = serviceTimes(date, locationName);
             return <div className={selectedDate === value ? "reservation-day active" : "reservation-day"} key={value}>
-              <button className="reservation-day-head" type="button" onClick={() => { setSelectedDate(value); if (times.length) setSelectedTime(times[0]); }}><small>{date.toLocaleDateString("en-US", { weekday: "long" })}</small><strong>{date.toLocaleDateString("en-US", { month: "short", day: "numeric" })}</strong></button>
+              <button className="reservation-day-head" type="button" disabled={!times.length} onClick={() => { setSelectedDate(value); if (times.length) setSelectedTime(times[0]); }}><small>{date.toLocaleDateString("en-US", { weekday: "long" })}</small><strong>{date.toLocaleDateString("en-US", { month: "short", day: "numeric" })}</strong></button>
               <div className="reservation-times">{times.length ? times.map((time) => <button type="button" className={selectedDate === value && selectedTime === time ? "active" : ""} onClick={() => { setSelectedDate(value); setSelectedTime(time); }} key={time}>{time}</button>) : <span>Closed</span>}</div>
             </div>;
           })}

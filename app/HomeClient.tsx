@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { DRINK_CATEGORIES, HAPPY_HOUR_CATEGORIES, MENU_CATEGORIES } from "./menuData";
 import AnnouncementBanner, { type AnnouncementHappening } from "./components/AnnouncementBanner";
 import AllergenIcons, { AllergenLegend } from "./components/AllergenIcons";
+import AllergenFilter from "./components/AllergenFilter";
+import { matchesAllergenFilter } from "./menuFilters";
 import HeaderNav from "./components/HeaderNav";
 import ResyEmbed from "./components/ResyEmbed";
 import { contentAppliesToLocation } from "./restaurantScope";
@@ -39,6 +41,7 @@ type HomePageContent = {
 
 type HomepageSection = Record<string, unknown> & {
   sectionKey?: string;
+  locations?: Array<{ slug: string }>;
   restaurantScope?: string;
   location?: { slug?: string } | null;
 };
@@ -60,10 +63,10 @@ const DEFAULT_HOME: HomePageContent = {
 };
 
 function resolveHomepageSections(base: HomePageContent, sections: HomepageSection[], locationSlug: string) {
-  const section = (key: string) => sections.find((item) => item.sectionKey === key && item.restaurantScope === locationSlug)
-    ?? sections.find((item) => item.sectionKey === key && item.location?.slug === locationSlug)
-    ?? sections.find((item) => item.sectionKey === key && item.restaurantScope === "all")
-    ?? sections.find((item) => item.sectionKey === key && !item.location);
+  const section = (key: string) => {
+    const candidates = sections.filter((item) => item.sectionKey === key && contentAppliesToLocation(item.restaurantScope, item.locations?.map((location) => location.slug) ?? (item.location?.slug ? [item.location.slug] : undefined), locationSlug));
+    return candidates.find((item) => item.locations?.length || item.location?.slug || (item.restaurantScope && item.restaurantScope !== "all")) ?? candidates[0];
+  };
   const value = (item: HomepageSection | undefined, key: string, fallback: string) => item?.[key] ? String(item[key]) : fallback;
   const image = (item: HomepageSection | undefined, fallback?: string) => item?.image && typeof item.image === "object" && "url" in item.image
     ? String((item.image as { url: unknown }).url)
@@ -98,7 +101,7 @@ const DEFAULT_SITE_SETTINGS: SiteSettings = {
   heroTitle: "Tradition,",
   heroAccent: "mastered.",
   heroDescription: "Soup dumplings, fresh sushi, and bold modern plates—crafted daily in {{location}}.",
-  contactEmail: "switham.gca@gmail.com",
+  contactEmail: "savannah@andrewandsavannahconsulting.com",
   instagramUrl: "https://www.instagram.com/kitchenmaster.ga/",
   facebookUrl: "https://www.facebook.com/kitchenmasterga/",
 };
@@ -182,14 +185,16 @@ const DEFAULT_LOCATIONS: RestaurantLocation[] = [
     city: "Frisco, TX 75033", phone: "469-362-8001", lat: 33.1548354, lng: -96.8039115, status: "open",
     hours: "Mon–Thu 11–2:30, 4:30–9 · Fri–Sat until 9:30",
     orderUrl: "https://order.toasttab.com/online/kitchen-master-bistro-9285-preston-rd",
-    reservationUrl: "https://www.kitchenmasterbistro.com/reservations-frisco",
+    reservationUrl: "https://resy.com/cities/frisco-tx/venues/kitchen-master-frisco",
   },
   {
     id: "southlake", name: "Southlake", state: "Texas", address: "3311 E State Hwy 114",
     city: "Southlake, TX 76092", phone: "214-724-5600", lat: 32.9369978, lng: -97.1029086, status: "open",
     hours: "Tue–Thu 11–9 · Fri–Sat 11–10",
     orderUrl: "https://order.toasttab.com/online/kitchen-master-bistro-southlake-3311-w-state-hwy-114",
-    reservationUrl: "tel:+12147245600",
+    reservationUrl: "https://resy.com/cities/southlake-tx/venues/kitchen-master-southlake",
+    instagramUrl: "https://www.instagram.com/kitchenmaster.southlake/",
+    googleReviewsUrl: "https://maps.google.com/?cid=264549353339550442",
   },
   {
     id: "midtown", name: "Midtown Atlanta", state: "Georgia", address: "Address to be announced",
@@ -207,7 +212,10 @@ const LOCATION_SOCIAL: Record<string, { instagram: string; handle: string; ratin
     { quote: "Everything we ordered was delicious — the xiaolongbao were juicy and flavorful.", author: "Xiaoyu S. · Google" },
     { quote: "The shrimp were crispy outside, juicy inside, and full of flavor.", author: "Thi Kim D. · Google" },
   ] },
-  southlake: { instagram: "kitchenmaster.tx", handle: "@kitchenmaster.tx", reviews: [] },
+  southlake: { instagram: "kitchenmaster.southlake", handle: "@kitchenmaster.southlake", rating: "4.6", count: "105 Google reviews", reviews: [
+    { quote: "Everything was amazing, you really can’t go wrong!", author: "Riya Patel · Google" },
+    { quote: "Great food & atmosphere! We loved it here!", author: "julitza arvizu · Google" },
+  ] },
   midtown: { instagram: "kitchenmaster.ga", handle: "@kitchenmaster.ga", reviews: [] },
 };
 
@@ -233,6 +241,9 @@ export default function HomeClient({ initialLocation, playIntro }: { initialLoca
   const [drinkCategories, setDrinkCategories] = useState(DRINK_CATEGORIES);
   const [locationChosen, setLocationChosen] = useState(Boolean(initialLocation));
   const [introPlaying, setIntroPlaying] = useState(playIntro);
+  const [introReady, setIntroReady] = useState(false);
+  const [excludedAllergens, setExcludedAllergens] = useState<string[]>([]);
+  const [cmsError, setCmsError] = useState("");
   const [activeMenuCategory, setActiveMenuCategory] = useState(MENU_CATEGORIES[0].name);
   const [activeDrinkCategory, setActiveDrinkCategory] = useState(DRINK_CATEGORIES[0].name);
   const [happyHourCategories, setHappyHourCategories] = useState(HAPPY_HOUR_CATEGORIES);
@@ -245,6 +256,7 @@ export default function HomeClient({ initialLocation, playIntro }: { initialLoca
   const [campaigns, setCampaigns] = useState<Campaign[]>(FALLBACK_CAMPAIGNS);
   const [happenings, setHappenings] = useState<Happening[]>([]);
   const selectedLocation = locations.find((location) => location.id === selectedId) ?? locations[0];
+  const comingSoon = selectedLocation.status === "coming-soon";
   const homePage = useMemo(() => resolveHomepageSections(baseHomePage, homepageSections, selectedId), [baseHomePage, homepageSections, selectedId]);
   const locationStates = Array.from(new Set(locations.map((location) => location.state)));
   const socialFallback = LOCATION_SOCIAL[selectedLocation.id] ?? LOCATION_SOCIAL.suwanee;
@@ -272,7 +284,7 @@ export default function HomeClient({ initialLocation, playIntro }: { initialLoca
     .filter((category) => contentAppliesToLocation(category.restaurantScope, category.locationSlugs, selectedId))
     .map((category) => ({
       ...category,
-      items: category.items.filter((item) => contentAppliesToLocation(item.restaurantScope, item.locationSlugs, selectedId)),
+      items: category.items.filter((item) => contentAppliesToLocation(item.restaurantScope, item.locationSlugs, selectedId) && matchesAllergenFilter(item, excludedAllergens)),
     }));
   const availableFoodCategories = categoriesForLocation(foodCategories);
   const availableDrinkCategories = categoriesForLocation(drinkCategories);
@@ -284,19 +296,33 @@ export default function HomeClient({ initialLocation, playIntro }: { initialLoca
   ];
 
   useEffect(() => {
-    if (!playIntro) return;
-    const timer = window.setTimeout(() => setIntroPlaying(false), 6500);
+    if (!playIntro || !introReady) return;
+    const duration = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 500 : 6500;
+    const timer = window.setTimeout(() => setIntroPlaying(false), duration);
     return () => window.clearTimeout(timer);
+  }, [playIntro, introReady]);
+
+  useEffect(() => {
+    if (!playIntro) return;
+    let cancelled = false;
+    Promise.all(["chopstick-rear.png", "dumpling-cutout.png", "chopstick-front.png"].map((file) => {
+      const image = new Image();
+      image.src = `/images/${file}`;
+      return image.decode();
+    })).then(() => { if (!cancelled) setIntroReady(true); })
+      .catch(() => { if (!cancelled) setIntroPlaying(false); });
+    const timeout = window.setTimeout(() => { if (!cancelled) setIntroPlaying(false); }, 12000);
+    return () => { cancelled = true; window.clearTimeout(timeout); };
   }, [playIntro]);
 
   useEffect(() => {
-    if (!locationChosen || introPlaying) return;
+    if (!locationChosen || introPlaying || comingSoon) return;
     if (!activeCampaign) return;
     const dismissalKey = `km-popup-${activeCampaign.dismissalKey}`;
     if (window.sessionStorage.getItem(dismissalKey)) return;
     const timer = window.setTimeout(() => setPopupOpen(true), activeCampaign.delayMs ?? 1200);
     return () => window.clearTimeout(timer);
-  }, [locationChosen, introPlaying, selectedId, activeCampaign?.dismissalKey]);
+  }, [locationChosen, introPlaying, selectedId, comingSoon, activeCampaign?.dismissalKey]);
 
   useEffect(() => {
     let stopTimer: number | undefined;
@@ -350,8 +376,10 @@ export default function HomeClient({ initialLocation, playIntro }: { initialLoca
 
   useEffect(() => {
     const preview = new URLSearchParams(window.location.search).get("preview") === "1";
-    fetch(preview ? "/api/cms?preview=1" : "/api/cms")
-      .then((response) => response.json())
+    const ticket = new URLSearchParams(window.location.search).get("previewToken");
+    const controller = new AbortController();
+    fetch(preview ? `/api/cms?preview=1${ticket ? `&previewToken=${encodeURIComponent(ticket)}` : ""}` : "/api/cms", { signal: controller.signal, cache: "no-store" })
+      .then((response) => { if (!response.ok) throw new Error("CMS content unavailable"); return response.json(); })
       .then((payload) => {
         if (Array.isArray(payload.locations) && payload.locations.length > 0) {
           const cmsLocations: RestaurantLocation[] = payload.locations.map((location: Record<string, unknown>) => ({
@@ -401,8 +429,10 @@ export default function HomeClient({ initialLocation, playIntro }: { initialLoca
         }
 
         if (Array.isArray(payload.pages)) {
-          const cmsHome = payload.pages.find((page: Record<string, unknown>) => page.pageType === "home" && !page.location)
-            ?? payload.pages.find((page: Record<string, unknown>) => page.slug === "home" && !page.location);
+          const homePages = (payload.pages as Array<{ pageType?: string; slug?: string; restaurantScope?: string; locations?: Array<{slug:string}>; location?: {slug:string} }>).filter((page) => page.pageType === "home" || page.slug === "home");
+          const applicable = homePages.filter((page) => contentAppliesToLocation(page.restaurantScope, page.locations?.length ? page.locations.map((location) => location.slug) : page.location ? [page.location.slug] : [], selectedId));
+          const cmsHome = (applicable.find((page) => page.locations?.length || page.location || (page.restaurantScope && page.restaurantScope !== "all")) ?? applicable[0]) as Record<string, any> | undefined;
+          setHomePage(DEFAULT_HOME);
           if (cmsHome) {
             setSiteSettings((current) => ({
               ...current,
@@ -451,6 +481,8 @@ export default function HomeClient({ initialLocation, playIntro }: { initialLoca
               items: Array.isArray(category.items) ? category.items.map((item: Record<string, unknown>) => ({
                 name: String(item.name),
                 price: String(item.price),
+                allergensReviewed: item.allergensReviewed === true,
+                image: item.image && typeof item.image === "object" && "url" in item.image ? item.image as { url: string; alternativeText?: string } : undefined,
                 description: item.description ? String(item.description) : undefined,
                 tags: Array.isArray(item.tags) ? item.tags.map(String) : undefined,
                 allergens: Array.isArray(item.allergens) ? item.allergens.map((allergen: Record<string, unknown>) => ({
@@ -464,20 +496,21 @@ export default function HomeClient({ initialLocation, playIntro }: { initialLoca
                   : undefined,
               })) : [],
             }));
+          const previewCategory = new URLSearchParams(window.location.search).get("category");
           const cmsFood = normalizeCategories("food");
           const cmsDrinks = normalizeCategories("drink");
           const cmsHappyHour = normalizeCategories("happy-hour");
           if (cmsFood.length > 0) {
             setFoodCategories(cmsFood);
-            setActiveMenuCategory((current) => cmsFood.some((category: { name: string }) => category.name === current) ? current : cmsFood[0].name);
+            setActiveMenuCategory((current) => previewCategory && cmsFood.some((category: { name: string }) => category.name === previewCategory) ? previewCategory : cmsFood.some((category: { name: string }) => category.name === current) ? current : cmsFood[0].name);
           }
           if (cmsDrinks.length > 0) {
             setDrinkCategories(cmsDrinks);
-            setActiveDrinkCategory((current) => cmsDrinks.some((category: { name: string }) => category.name === current) ? current : cmsDrinks[0].name);
+            setActiveDrinkCategory((current) => previewCategory && cmsDrinks.some((category: { name: string }) => category.name === previewCategory) ? previewCategory : cmsDrinks.some((category: { name: string }) => category.name === current) ? current : cmsDrinks[0].name);
           }
           if (cmsHappyHour.length > 0) {
             setHappyHourCategories(cmsHappyHour);
-            setActiveHappyHourCategory((current) => cmsHappyHour.some((category: { name: string }) => category.name === current) ? current : cmsHappyHour[0].name);
+            setActiveHappyHourCategory((current) => previewCategory && cmsHappyHour.some((category: { name: string }) => category.name === previewCategory) ? previewCategory : cmsHappyHour.some((category: { name: string }) => category.name === current) ? current : cmsHappyHour[0].name);
           }
         }
 
@@ -504,14 +537,18 @@ export default function HomeClient({ initialLocation, playIntro }: { initialLoca
           })));
         }
       })
-      .catch(() => undefined);
-  }, []);
+      .catch(() => { if (preview && !controller.signal.aborted) setCmsError("Draft preview could not load. Reopen Preview from Strapi and check that both services use the same preview secret."); });
+    return () => controller.abort();
+  }, [selectedId]);
 
   function showLocation(id: string) {
     setSelectedId(id);
     setMiles(null);
     setLocationState("idle");
-    window.setTimeout(() => document.getElementById("locations")?.scrollIntoView({ behavior: "smooth" }), 0);
+    window.setTimeout(() => {
+      const target = locations.find((location) => location.id === id)?.status === "coming-soon" ? "top" : "locations";
+      document.getElementById(target)?.scrollIntoView({ behavior: "smooth" });
+    }, 0);
   }
 
   function findNearest() {
@@ -536,15 +573,16 @@ export default function HomeClient({ initialLocation, playIntro }: { initialLoca
   }
 
   return (
-    <main>
-      {introPlaying && <section className="launch-reveal" aria-label="Kitchen Master is loading">
-        <div className="pickup-group">
-          <img className="launch-chopstick launch-chopstick-rear" src="/images/chopstick-rear.png" alt="" />
-          <img className="launch-dumpling" src="/images/dumpling-cutout.png" alt="" />
-          <img className="launch-chopstick launch-chopstick-front" src="/images/chopstick-front.png" alt="" />
+    <main className={comingSoon ? "coming-soon-page" : undefined}>
+      {cmsError && <p className="cms-preview-error" role="alert">{cmsError}</p>}
+      {introPlaying && <section className={`launch-reveal${introReady ? " launch-ready" : ""}`} aria-label="Kitchen Master is loading">
+        <div className="pickup-group"><div className="pickup-art">
+          <img width="1254" height="1254" className="launch-chopstick launch-chopstick-rear" src="/images/chopstick-rear.png" alt="" />
+          <img width="1536" height="1024" className="launch-dumpling" src="/images/dumpling-cutout.png" alt="" />
+          <img width="1254" height="1254" className="launch-chopstick launch-chopstick-front" src="/images/chopstick-front.png" alt="" />
           <div className="launch-steam" aria-hidden="true"><span /><span /><span /></div>
         </div>
-        <p>Kitchen Master</p>
+        </div><p>Kitchen Master</p>
       </section>}
       {!locationChosen && (
         <section className="location-gateway" aria-labelledby="location-gateway-title">
@@ -576,25 +614,29 @@ export default function HomeClient({ initialLocation, playIntro }: { initialLoca
           <span className="brand-mark">KM</span>
           <span>KITCHEN MASTER</span>
         </a>
-        <nav className={menuOpen ? "nav nav-open" : "nav"} aria-label="Main navigation">
+        {!comingSoon && <nav className={menuOpen ? "nav nav-open" : "nav"} aria-label="Main navigation">
           <HeaderNav locationSlug={selectedLocation.id} hasReservations={Boolean(selectedLocation.reservationUrl)} isHome onNavigate={() => setMenuOpen(false)} />
-        </nav>
+        </nav>}
         <div className="header-actions">
           <label className="location-select">
             <span>Location</span>
-            <select value={selectedId} onChange={(event) => { setSelectedId(event.target.value); setLocationChosen(true); setMiles(null); setLocationState("idle"); }} aria-label="Choose restaurant location">
+            <select value={selectedId} onChange={(event) => { setSelectedId(event.target.value); setLocationChosen(true); setMiles(null); setLocationState("idle"); setMenuOpen(false); window.scrollTo({top:0,behavior:"instant"}); }} aria-label="Choose restaurant location">
               {locations.map((location) => <option value={location.id} key={location.id}>{location.name}{location.status === "coming-soon" ? " — Soon" : ""}</option>)}
             </select>
           </label>
-          {selectedLocation.status === "open" ? <a className="header-cta" href={selectedLocation.orderUrl} target="_blank" rel="noreferrer">Order online</a> : <a className="header-cta" href="#locations">Coming soon</a>}
+          {!comingSoon && <a className="header-cta" href={selectedLocation.orderUrl} target="_blank" rel="noreferrer">Order online</a>}
         </div>
-        <button className="menu-toggle" onClick={() => setMenuOpen(!menuOpen)} aria-expanded={menuOpen} aria-label="Toggle menu">{menuOpen ? "×" : "☰"}</button>
+        {!comingSoon && <button className="menu-toggle" onClick={() => setMenuOpen(!menuOpen)} aria-expanded={menuOpen} aria-label="Toggle menu">{menuOpen ? "×" : "☰"}</button>}
       </header>
-      {locationChosen && !introPlaying && <AnnouncementBanner item={activeAnnouncement} locationSlug={selectedLocation.id} visible={headerVisible} />}
+      {!comingSoon && locationChosen && !introPlaying && <AnnouncementBanner item={activeAnnouncement} locationSlug={selectedLocation.id} visible={headerVisible} />}
 
       <section className="hero" id="top" style={(selectedLocation.heroImageUrl || homePage.heroImageUrl) ? { backgroundImage: `url(${selectedLocation.heroImageUrl || homePage.heroImageUrl})` } : undefined}>
         <div className="hero-shade" />
         <div className="hero-copy">
+          {comingSoon ? <>
+            <p className="kicker">Kitchen Master · {selectedLocation.name}</p>
+            <h1>Coming<br /><em>soon.</em></h1>
+          </> : <>
           <p className="kicker">{selectedLocation.heroEyebrow || siteSettings.heroEyebrow}</p>
           <h1>{selectedLocation.heroTitle || siteSettings.heroTitle}<br /><em>{selectedLocation.heroAccent || siteSettings.heroAccent}</em></h1>
           <p className="hero-sub">{(selectedLocation.heroDescription || siteSettings.heroDescription).replace("{{location}}", selectedLocation.name)}</p>
@@ -602,11 +644,13 @@ export default function HomeClient({ initialLocation, playIntro }: { initialLoca
             <a className="button button-red" href="#menu">Explore the menu <span>↗</span></a>
             {selectedLocation.reservationUrl ? <a className="text-link" href="#reservations">Book a table <span>↓</span></a> : selectedLocation.status === "open" ? <a className="text-link" href={selectedLocation.orderUrl} target="_blank" rel="noreferrer">Order in {selectedLocation.name} <span>→</span></a> : <a className="text-link" href="#locations">Opening soon <span>↓</span></a>}
           </div>
+          </>}
         </div>
-        <div className="hero-stamp"><span>小籠包</span><small>HANDCRAFTED<br />IN {selectedLocation.name.toUpperCase()}</small></div>
-        <a className="scroll-note" href="#menu">SCROLL TO DISCOVER <span>↓</span></a>
+        {!comingSoon && <><div className="hero-stamp"><span>小籠包</span><small>HANDCRAFTED<br />IN {selectedLocation.name.toUpperCase()}</small></div>
+        <a className="scroll-note" href="#menu">SCROLL TO DISCOVER <span>↓</span></a></>}
       </section>
 
+      {!comingSoon && <>
       <section className="location-bar">
         <div className="location-title"><span className="pin">⌖</span><div><small>{locationState === "found" ? "YOUR NEAREST KITCHEN MASTER" : "FIND YOUR KITCHEN MASTER"}</small><strong>{selectedLocation.name}</strong></div></div>
         <div className="location-detail"><span>{selectedLocation.address}<br />{selectedLocation.city}</span><span className="open"><i /> {selectedLocation.status === "open" ? selectedLocation.hours : "Coming soon"}</span></div>
@@ -619,7 +663,7 @@ export default function HomeClient({ initialLocation, playIntro }: { initialLoca
         </div>
       </section>
 
-      {selectedLocation.reservationUrl && <section className="reservations" id="reservations"><ResyEmbed locationName={selectedLocation.name} reservationUrl={selectedLocation.reservationUrl} phone={selectedLocation.phone} content={{eyebrow:homePage.reservationEyebrow,title:homePage.reservationTitle,accent:homePage.reservationAccent,description:homePage.reservationDescription}} /></section>}
+      {selectedLocation.reservationUrl && <section className="reservations" id="reservations"><ResyEmbed key={selectedLocation.id} locationName={selectedLocation.name} reservationUrl={selectedLocation.reservationUrl} phone={selectedLocation.phone} content={{eyebrow:homePage.reservationEyebrow,title:homePage.reservationTitle,accent:homePage.reservationAccent,description:homePage.reservationDescription}} /></section>}
 
       <section className="menu-section" id="menu">
         <div className="section-head">
@@ -638,6 +682,7 @@ export default function HomeClient({ initialLocation, playIntro }: { initialLoca
 
       <section className="full-menu" id="full-menu">
         <div className="full-menu-head"><div><p className="kicker">{selectedLocation.name.toUpperCase()} DINNER MENU</p><h2>{homePage.foodMenuTitle}</h2></div><p>{homePage.foodMenuDescription}</p></div>
+        <AllergenFilter selected={excludedAllergens} onChange={setExcludedAllergens} />
         <div className="menu-tabs" role="tablist" aria-label="Menu categories">
           {availableFoodCategories.map((category) => <button role="tab" aria-selected={activeMenuCategory === category.name} className={activeMenuCategory === category.name ? "active" : ""} onClick={() => setActiveMenuCategory(category.name)} key={category.name}>{category.name}</button>)}
         </div>
@@ -645,7 +690,7 @@ export default function HomeClient({ initialLocation, playIntro }: { initialLoca
           <div className="menu-panel" role="tabpanel" key={category.name}>
             <div className="menu-panel-title"><span>菜單</span><div><h3>{category.name}</h3>{category.note && <p>{category.note}</p>}</div></div>
             <div className="menu-items">
-              {category.items.map((item) => <article className="menu-item" key={item.name}>
+              {category.items.length === 0 && <p className="menu-empty" role="status">{excludedAllergens.length ? "No items match these allergen filters in this category." : "No items available in this category."}</p>}{category.items.map((item) => <article className="menu-item" key={item.name}>{item.image?.url && <img className="menu-item-image" src={item.image.url} alt={item.image.alternativeText || item.name} loading="lazy" width="480" height="320" />}
                 <div className="menu-item-title"><h4>{item.name}</h4><span>{item.price}</span></div>
                 {item.description && <p>{item.description}</p>}
                 {Boolean(item.tags?.length || item.allergens?.length) && <div className="menu-item-meta">
@@ -668,7 +713,7 @@ export default function HomeClient({ initialLocation, playIntro }: { initialLoca
           <div className="menu-panel" role="tabpanel" key={category.name}>
             <div className="menu-panel-title"><span>乾杯</span><div><h3>{category.name}</h3>{category.note && <p>{category.note}</p>}</div></div>
             <div className="menu-items">
-              {category.items.map((item) => <article className="menu-item" key={item.name}><div className="menu-item-title"><h4>{item.name}</h4><span>{item.price}</span></div>{item.description && <p>{item.description}</p>}<AllergenIcons allergens={item.allergens} /></article>)}
+              {category.items.length === 0 && <p className="menu-empty" role="status">{excludedAllergens.length ? "No items match these allergen filters in this category." : "No items available in this category."}</p>}{category.items.map((item) => <article className="menu-item" key={item.name}>{item.image?.url && <img className="menu-item-image" src={item.image.url} alt={item.image.alternativeText || item.name} loading="lazy" width="480" height="320" />}<div className="menu-item-title"><h4>{item.name}</h4><span>{item.price}</span></div>{item.description && <p>{item.description}</p>}<AllergenIcons allergens={item.allergens} /></article>)}
             </div>
           </div>
         ))}
@@ -690,7 +735,7 @@ export default function HomeClient({ initialLocation, playIntro }: { initialLoca
               {availableHappyHourCategories.filter((category) => category.name === activeHappyHourCategory).map((category) => (
                 <div className="menu-panel" role="tabpanel" key={category.name}>
                   <div className="menu-panel-title"><span>乾杯</span><div><h3>{category.name}</h3>{category.note && <p>{category.note}</p>}</div></div>
-                  <div className="menu-items">{category.items.map((item) => <article className="menu-item" key={item.name}><div className="menu-item-title"><h4>{item.name}</h4><span>{item.price}</span></div>{item.description && <p>{item.description}</p>}{Boolean(item.tags?.length || item.allergens?.length) && <div className="menu-item-meta">{item.tags?.length ? <div className="menu-tags">{item.tags.map((tag) => <small key={tag}>{tag}</small>)}</div> : null}<AllergenIcons allergens={item.allergens} /></div>}</article>)}</div>
+                  <div className="menu-items">{category.items.length === 0 && <p className="menu-empty" role="status">{excludedAllergens.length ? "No items match these allergen filters in this category." : "No items available in this category."}</p>}{category.items.map((item) => <article className="menu-item" key={item.name}>{item.image?.url && <img className="menu-item-image" src={item.image.url} alt={item.image.alternativeText || item.name} loading="lazy" width="480" height="320" />}<div className="menu-item-title"><h4>{item.name}</h4><span>{item.price}</span></div>{item.description && <p>{item.description}</p>}{Boolean(item.tags?.length || item.allergens?.length) && <div className="menu-item-meta">{item.tags?.length ? <div className="menu-tags">{item.tags.map((tag) => <small key={tag}>{tag}</small>)}</div> : null}<AllergenIcons allergens={item.allergens} /></div>}</article>)}</div>
                 </div>
               ))}
             </> : <div className="menu-empty"><small>{selectedLocation.name.toUpperCase()}</small><p>Happy hour details for this restaurant are coming soon.</p></div>}
@@ -709,11 +754,11 @@ export default function HomeClient({ initialLocation, playIntro }: { initialLoca
         <div className="events-image"><img src={homePage.privateDiningImageUrl} alt="Private dining room at Kitchen Master" /><span>{homePage.privateDiningCaption}</span></div>
       </section>
 
-      <section className="social-proof" aria-labelledby="social-proof-title">
+      <section className="social-proof" id="reviews" aria-labelledby="social-proof-title">
         <div className="social-proof-head"><p className="kicker dark">{homePage.socialEyebrow}</p><h2 id="social-proof-title">{homePage.socialTitle}<br /><em>{homePage.socialAccent}</em></h2><p>{homePage.socialBody.replaceAll("{{location}}", selectedLocation.name)}</p></div>
         <div className="social-embeds">
           <div className="google-reviews-live">
-            <div className="google-review-summary"><div><span className="google-g">G</span><small>GOOGLE REVIEWS · {selectedLocation.name}</small></div>{locationSocial.rating ? <><strong>{locationSocial.rating}</strong><div className="review-stars">★★★★★</div><p>{locationSocial.count}</p></> : <><strong>New</strong><p>Reviews will appear as this location opens.</p></>}</div>
+            <div className="google-review-summary"><div><span className="google-g">G</span><small>GOOGLE REVIEWS · {selectedLocation.name}</small></div>{locationSocial.rating ? <><strong>{locationSocial.rating}</strong><div className="review-stars">★★★★★</div><p>{locationSocial.count}</p></> : <><strong>Google</strong><p>Read guest reviews for {selectedLocation.name}.</p></>}</div>
             <div className="visible-reviews">{locationSocial.reviews.map((review, index) => <article key={`${selectedLocation.id}-${index}`}><div className="review-stars">★★★★★</div><blockquote>“{review.quote}”</blockquote><small>{review.author}</small></article>)}</div>
             <a className="under-link" href={selectedLocation.googleReviewsUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`Kitchen Master ${selectedLocation.address} ${selectedLocation.city}`)}`} target="_blank" rel="noreferrer">VIEW ALL ON GOOGLE <span>↗</span></a>
           </div>
@@ -786,6 +831,25 @@ export default function HomeClient({ initialLocation, playIntro }: { initialLoca
         <div className="footer-top"><div className="footer-brand"><span className="brand-mark">KM</span><h2>KITCHEN<br />MASTER</h2><p>{homePage.footerTagline}</p></div>{locationStates.map((state) => <div className="footer-locations" key={state}><small>{state.toUpperCase()}</small>{locations.filter((location) => location.state === state).map((location) => <button key={location.id} onClick={() => showLocation(location.id)}>{location.name} {location.status === "open" ? <span>→</span> : <em>Coming soon</em>}</button>)}</div>)}<div><small>FOLLOW</small><a href={selectedLocation.instagramUrl || siteSettings.instagramUrl} target="_blank" rel="noreferrer">Instagram ↗</a><a href={selectedLocation.facebookUrl || siteSettings.facebookUrl} target="_blank" rel="noreferrer">Facebook ↗</a></div></div>
         <div className="footer-bottom"><span>{homePage.footerCopyright}</span><span>{selectedLocation.contactEmail || siteSettings.contactEmail}</span><span>{selectedLocation.city}</span></div>
       </footer>
+      <section className="footer-signup" aria-labelledby="footer-signup-title">
+        <div>
+          <p className="kicker dark">Kitchen Master Insiders</p>
+          <h2 id="footer-signup-title">A little more <em>to look forward to.</em></h2>
+          <p>Restaurant news, special events, and rewards from Kitchen Master {selectedLocation.name}.</p>
+        </div>
+        <div className="footer-signup-action">
+          {insiderStatus === "success" ? <p className="footer-signup-success" role="status">You’re on the list. Welcome inside.</p> : <form onSubmit={joinInsiders} aria-label="Join Kitchen Master Insiders">
+            <label htmlFor="footer-insider-email">Email address</label>
+            <div className="footer-signup-fields">
+              <input id="footer-insider-email" type="email" autoComplete="email" value={insiderEmail} onChange={(event) => setInsiderEmail(event.target.value)} placeholder="you@example.com" required disabled={insiderStatus === "sending"} />
+              <button className="button button-red" disabled={insiderStatus === "sending"}>{insiderStatus === "sending" ? "Joining…" : "Join the Insiders"} <span aria-hidden="true">→</span></button>
+            </div>
+            {insiderStatus === "error" && <p className="footer-signup-error" role="alert">We couldn’t complete your signup. Please try again.</p>}
+            <p className="footer-signup-note">By joining, you agree to receive Kitchen Master emails. Unsubscribe anytime.</p>
+          </form>}
+        </div>
+      </section>
+      </>}
     </main>
   );
 }

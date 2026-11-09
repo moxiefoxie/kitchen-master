@@ -1,6 +1,6 @@
 import type { MenuAllergen } from "../menuData";
 
-const ALLERGEN_LEGEND: MenuAllergen[] = [
+export const ALLERGEN_LEGEND: MenuAllergen[] = [
   { name: "Milk", slug: "milk" },
   { name: "Eggs", slug: "eggs" },
   { name: "Fish", slug: "fish" },

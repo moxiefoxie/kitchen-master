@@ -1,3 +1,6 @@
+import { validPreviewToken } from "@/lib/previewToken";
+import { draftMode } from "next/headers";
+import { contentAppliesToLocation } from "@/app/restaurantScope";
 import { STRAPI_URL } from "@/lib/strapi";
 
 export const DEFAULT_HIRING_ROLES = [
@@ -47,7 +50,9 @@ type CmsLocation = {
 type CmsCareerPage = {
   pageType?: unknown;
   slug?: unknown;
-  location?: { slug?: unknown } | null;
+  location?: { slug?: string } | null;
+  restaurantScope?: string;
+  locations?: Array<{ slug: string }>;
   heroEyebrow?: unknown;
   heroTitle?: unknown;
   heroAccent?: unknown;
@@ -72,10 +77,12 @@ function hiringRoles(value: unknown): string[] {
   return roles.length > 0 ? roles : [...DEFAULT_HIRING_ROLES];
 }
 
-export async function getCareersLocation(slug: string, fresh = false): Promise<CareersLocation | null> {
+export async function getCareersLocation(slug: string, fresh = false, preview = false, token?: string): Promise<CareersLocation | null> {
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return null;
 
-  const response = await fetch(`${STRAPI_URL}/api/kitchen-master-content`, fresh
+  preview = preview && ((await draftMode()).isEnabled || validPreviewToken(token, process.env.STRAPI_PREVIEW_SECRET));
+  const previewQuery = preview && process.env.STRAPI_PREVIEW_SECRET ? `?preview=1&previewSecret=${encodeURIComponent(process.env.STRAPI_PREVIEW_SECRET)}` : "";
+  const response = await fetch(`${STRAPI_URL}/api/kitchen-master-content${previewQuery}`, fresh || preview
     ? { cache: "no-store" }
     : { next: { revalidate: 60 } });
 
@@ -86,8 +93,9 @@ export async function getCareersLocation(slug: string, fresh = false): Promise<C
   if (!location || typeof location.name !== "string" || typeof location.state !== "string") return null;
   const configuredEmail = typeof location.hiringEmail === "string" ? location.hiringEmail.trim() : "";
   const careerPages = payload.pages?.filter((page) => page.pageType === "careers") ?? [];
-  const globalPage = careerPages.find((page) => !page.location);
-  const locationPage = careerPages.find((page) => page.location?.slug === slug);
+  const slugs = (page: CmsCareerPage) => page.locations?.length ? page.locations.map((location) => location.slug) : page.location?.slug ? [page.location.slug] : [];
+  const globalPage = careerPages.find((page) => !slugs(page).length && (!page.restaurantScope || page.restaurantScope === "all"));
+  const locationPage = careerPages.find((page) => page !== globalPage && contentAppliesToLocation(page.restaurantScope, slugs(page), slug));
   const careerPage = locationPage ?? globalPage;
   const pageValue = (key: keyof CmsCareerPage) => {
     const value = careerPage?.[key] ?? globalPage?.[key];

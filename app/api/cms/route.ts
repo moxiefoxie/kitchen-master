@@ -1,14 +1,16 @@
+import { validPreviewToken } from "@/lib/previewToken";
+import { draftMode } from "next/headers";
 import { NextResponse } from "next/server";
 import { STRAPI_URL as cmsUrl } from "@/lib/strapi";
 
-async function request(path: string) {
+async function request(path: string, preview = false) {
   if (!cmsUrl) return null;
 
   const response = await fetch(`${cmsUrl.replace(/\/$/, "")}${path}`, {
     headers: process.env.STRAPI_API_TOKEN
       ? { Authorization: `Bearer ${process.env.STRAPI_API_TOKEN}` }
       : undefined,
-    next: { revalidate: 60 },
+    ...(preview ? { cache: "no-store" as const } : { next: { revalidate: 60 } }),
   });
 
   if (!response.ok) throw new Error(`Strapi returned ${response.status}`);
@@ -39,11 +41,13 @@ export async function GET(incomingRequest: Request) {
 
   try {
     const preview = new URL(incomingRequest.url).searchParams.get("preview") === "1";
+    if (preview && !(await draftMode()).isEnabled && !validPreviewToken(new URL(incomingRequest.url).searchParams.get("previewToken"), process.env.STRAPI_PREVIEW_SECRET)) return NextResponse.json({ error: "Open Preview from Strapi to view drafts." }, { status: 401 });
     const previewQuery = preview && process.env.STRAPI_PREVIEW_SECRET
       ? `?preview=1&previewSecret=${encodeURIComponent(process.env.STRAPI_PREVIEW_SECRET)}`
       : "";
-    const content = await request(`/api/kitchen-master-content${previewQuery}`);
+    const content = await request(`/api/kitchen-master-content${previewQuery}`, preview);
 
+    if (preview && !content?.preview) throw new Error("CMS preview secret mismatch");
     const locations = (content?.locations ?? []).map((location: Record<string, unknown>) => ({
       ...location,
       heroImage: absoluteMedia(location.heroImage),
@@ -55,13 +59,13 @@ export async function GET(incomingRequest: Request) {
       configured: true,
       locations,
       settings: content?.settings ?? null,
-      menuCategories: content?.menuCategories ?? [],
+      menuCategories: absoluteMedia(content?.menuCategories ?? []),
       pages,
       homepageSections: absoluteMedia(content?.homepageSections ?? []),
       campaigns: absoluteMedia(content?.campaigns ?? []),
       happenings: absoluteMedia(content?.happenings ?? []),
       preview: content?.preview ?? false,
-    });
+    }, { headers: { "Cache-Control": preview ? "private, no-store" : "public, max-age=60" } });
   } catch (error) {
     console.error("CMS request failed", error);
     return NextResponse.json({ configured: true, unavailable: true }, { status: 502 });

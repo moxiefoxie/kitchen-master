@@ -51,7 +51,7 @@ Then run `npm run dev` and open <http://localhost:3000>. This reads published
 content from the production CMS, so do not use draft-preview URLs unless you
 have been given the matching preview secret. CMS-driven pages work with this
 minimal file; local form and campaign delivery additionally requires the
-relevant Resend or webhook variables.
+Strapi mail bridge variables and a connected MagicMail account.
 
 ## Connect this checkout to Vercel
 
@@ -95,7 +95,7 @@ environment-variable changes. A changed Production variable requires a new
 deployment before the running site receives it.
 
 Never commit `.env.local`, `.vercel/`, API keys, or values copied from Vercel.
-The production Resend key belongs in Vercel, not in Strapi or the repository.
+The website mail token belongs in Vercel and Strapi environment settings, never in the repository.
 See Vercel's official [`vercel link`](https://vercel.com/docs/cli/link) and
 [`vercel env`](https://vercel.com/docs/cli/env) references for current CLI
 options.
@@ -103,11 +103,11 @@ options.
 ## Current production integration notes
 
 * `STRAPI_URL` points Vercel to the Strapi Cloud application above.
-* `RESEND_API_KEY` and `EMAIL_FROM` are website/Vercel variables because the
-  Next.js form routes send the email.
-* Until the restaurant domain is available, production uses Resend's temporary
-  sender (`onboarding@resend.dev`). This is suitable for testing with the
-  Resend account owner's address, not general public delivery.
+* `STRAPI_MAIL_URL` and `WEBSITE_MAIL_TOKEN` are website/Vercel variables because the
+  Next.js form routes submit mail to Strapi.
+* The local implementation now uses MagicMail with Savannah’s Google Workspace
+  address. Production still requires deploying both repositories, configuring
+  the bridge secrets, and connecting its sending account in the deployed CMS.
 * Contact, private-dining, careers, and franchise recipients are managed in
   Strapi. Location-specific recipients live on each **Location** record, and
   the franchise fallback lives in **Site Settings**.
@@ -430,9 +430,8 @@ STRAPI_PREVIEW_SECRET=YOUR_PREVIEW_SECRET
 NEXT_PUBLIC_SITE_URL=http://localhost:3000
 
 # Add only when testing email delivery locally:
-# RESEND_API_KEY=re_replace_me
-# EMAIL_FROM=Kitchen Master <onboarding@resend.dev>
-# INSIDERS_SEGMENT_ID=your_development_segment_id
+# STRAPI_MAIL_URL=http://localhost:1337
+# WEBSITE_MAIL_TOKEN=match_the_cms_value
 ```
 
 Replace:
@@ -453,42 +452,45 @@ under:
 PREVIEW_SECRET=
 ```
 
-The Resend sending domain in `EMAIL_FROM` must be verified. With Resend
-configured, contact, private-dining, franchise, and career forms are delivered
-directly to their Strapi-managed recipients. Career messages include the
-uploaded résumé, and every form email sets the visitor as the reply-to address.
-Create a Resend Segment for Kitchen Master Insiders and place its ID in
-`INSIDERS_SEGMENT_ID`; new popup signups are added to that segment and receive
-the one-time welcome email after `EMAIL_FROM` is configured. Contact collection
-does not depend on the sending domain, so the Insiders list can grow while DNS
-verification is pending. Use Resend Broadcasts to compose, preview, schedule,
-and measure campaigns sent to that segment.
+Email is managed in Strapi through **MagicMail** and **Insiders**. Resend is no
+longer used by the website. Configure `STRAPI_MAIL_URL` and `WEBSITE_MAIL_TOKEN`
+in the website environment, with the same token in Strapi. Strapi also needs a
+stable `MAGIC_MAIL_ENCRYPTION_KEY`, `INSIDERS_UNSUBSCRIBE_SECRET`, and the public
+website origin as `FRONTEND_URL`. Never expose these secrets in browser variables.
 
-For location-targeted campaigns, create one Segment per restaurant and add a
-single-line JSON map such as:
+In Strapi → MagicMail, connect the prepared Google Workspace account for
+`savannah@andrewandsavannahconsulting.com`, then activate it. Its SMTP defaults
+are `smtp.gmail.com`, port 587, STARTTLS. Google requires an app password (when
+available) or a Gmail OAuth connection configured with a Google Cloud client.
+Do not enter the normal Google account password. Credentials are encrypted by
+the plugin. The current account is deliberately inactive until authenticated.
 
-```env
-INSIDERS_LOCATION_SEGMENTS={"suwanee":"segment-id","frisco":"segment-id"}
-```
+Contact, private-dining, franchise and career forms send through the MagicMail
+outbox to their CMS recipients. The visitor is the reply-to address; career
+applications retain résumé attachments. Forms fail visibly if no sender is
+active. Website signups are saved even before a sender is connected. A new
+subscriber receives the editable welcome template (#1001) when sending is
+available. Existing opt-outs are never silently resubscribed.
 
-The repository includes a branded first campaign at
-`emails/insiders-launch.html`. Once the Resend variables are configured, create
-a reviewable draft in Resend with:
+Use **Insiders** to view/search subscribers, opt someone out, select multiple
+restaurants, preview a marketing template, queue a test to Savannah, and queue
+a reviewed campaign. **MagicMail** manages templates, account credentials and
+delivery logs/outbox. The example campaign (#1002) must have its demo copy
+replaced before use. Each campaign freezes its preview and audience; new
+signups are not added after preview. Unsubscribes are checked again before
+queueing and cancel pending mail. Delivery can already be in progress when a
+recipient unsubscribes. Campaign retries use stable per-recipient keys.
 
-```bash
-npm run email:campaign:draft
-```
+Every newsletter receives an unsubscribe link and the Suwanee mailing address.
+GET displays confirmation; POST opts out, including RFC 8058 one-click POSTs.
+Subscriber and campaign endpoints require a Strapi administrator permission;
+website endpoints require the private integration token. No public generic
+mail-send permission should be granted. Give the owner Insiders manage and the
+appropriate MagicMail account/template/outbox permissions in their admin role.
 
-This command only creates a draft. Review the recipient Segment, links,
-rendering, and test delivery in Resend before scheduling or sending it. The
-template includes Resend's managed unsubscribe link.
-
-`HIRING_WEBHOOK_URL`, `INQUIRY_WEBHOOK_URL`, and `INSIDERS_WEBHOOK_URL` remain
-supported as fallbacks when Resend is not configured. `HIRING_WEBHOOK_URL` must
-accept a multipart form submission and send the application to the supplied
-`hiringEmail`. The website resolves that address from the selected location in
-Strapi and adds these trusted fields to the webhook payload: `location`,
-`locationName`, `hiringEmail`, and `source`.
+The webhook integrations remain optional fallbacks only when the Strapi bridge
+is not configured. Old Resend HTML and draft-script files are historical assets;
+they are not used by the active signup or form flow.
 
 To configure a restaurant, open **Content Manager → Location** in Strapi and
 set **Hiring Email**. You can also set **Hiring Roles** to a JSON array such as
@@ -501,11 +503,10 @@ Manager → Location**. Configure the global **Franchise Email** under **Site
 Settings**. `INQUIRY_WEBHOOK_URL` receives the validated form with a trusted
 `recipientEmail` field and must use that value as the message destination.
 
-The seeded testing recipient is `switham.gca@gmail.com` for contact, private
+The seeded testing recipient is `savannah@andrewandsavannahconsulting.com` for contact, private
 dining, careers, and franchise inquiries. Those fields remain editable in
-Strapi. On startup, the bootstrap only migrates a missing value or the old
-`Management@kitchenmasterga.com` value, so a deliberately configured address
-will not be overwritten.
+Strapi. The initial email setup migrates existing form recipients to Savannah
+once. Later owner edits are preserved.
 
 ## Global content and location overrides
 
@@ -715,13 +716,10 @@ The public-content controller normally requests the `published` version of the c
 
 The project also has support for draft previews.
 
-Because you gave the frontend and CMS the same preview secret, you can use:
-
-```text
-http://localhost:3000/?preview=1
-```
-
-The frontend sends its `STRAPI_PREVIEW_SECRET` to Strapi, and Strapi only returns draft content when that value matches its `PREVIEW_SECRET`.
+Use the **Preview** button on the saved entry in Strapi. It opens the right
+page and restaurant through `/api/preview`, validates the shared secret, and
+issues a short-lived signed preview ticket. Draft requests bypass caches.
+Opening `/?preview=1` directly does not authorize draft access.
 
 ---
 
@@ -1029,3 +1027,43 @@ http://localhost:1337/admin
 ```
 
 That's the complete local development environment.
+
+## Menu filters, photos, restaurant selection, and previews
+
+- **Menu Item → Image** uses the Strapi Media Library. The one-time startup
+  migration attaches existing food photography to Berkshire Pork, Chimichurri
+  Lamb Chops, and Szechuan Wontons where an image is missing. It updates draft
+  and published rows independently and does not publish other pending edits.
+  A second one-time demo migration fills every empty image in **Appetizers**
+  and **Zero Proof** with existing food/drink photography. Owners can replace
+  each image through **Menu Item → Image**; replacements are never overwritten.
+- **Allergen filters** use the allergens already assigned to each menu item.
+  Items are hidden when any tag matches a guest's exclusions. The optional
+  **Allergens Reviewed** field is internal and does not gate the menu filter.
+- **Locations** accepts multiple restaurants on menu categories, menu items,
+  homepage sections, pages, happenings, and campaigns. Selected locations take
+  precedence over the older Restaurant scope dropdown. Leave Locations empty
+  and scope `all` for global content; existing single-location entries continue
+  to work. A menu item must also belong to a category available at that location.
+- Use **Preview** in Strapi after saving the entry. The preview resolves the page
+  slug, restaurant, and menu category. Draft requests bypass caches and require
+  the shared `PREVIEW_SECRET` / `STRAPI_PREVIEW_SECRET`. The website issues a
+  signed 30-minute preview ticket so embedded previews also work when Safari
+  blocks third-party cookies. Reopen Preview after expiration. A bare
+  `?preview=1` URL no longer grants draft access.
+- The startup migration replaces only the old Frisco reservation landing page,
+  Southlake phone reservation link, shared Texas Instagram handle for Southlake,
+  and missing Southlake Google link. Custom editor-provided destinations remain
+  intact. Both Texas restaurants now link to their verified Resy venue pages.
+
+Deploy the CMS repository first, then the frontend repository. The local CMS
+schema/content changes do not update Strapi Cloud until that repository deploys.
+The preview secrets must match on both services and `FRONTEND_URL` must name the
+website where the new `/api/preview` route is deployed.
+
+Focused regression checks (Node 22.18+):
+
+```bash
+node --test tests/menu-behavior.test.mjs
+node --test cms/tests/preview.test.mjs
+```

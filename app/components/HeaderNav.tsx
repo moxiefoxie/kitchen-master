@@ -23,6 +23,7 @@ export default function HeaderNav({ locationSlug, hasReservations = false, isHom
         <a href={`${homeTarget}#full-menu`} onClick={handleNavigate}>Food</a>
         <a href={`${homeTarget}#drinks`} onClick={handleNavigate}>Drinks</a>
         <a href={`${homeTarget}#happy-hour`} onClick={handleNavigate}>Happy Hour</a>
+        <a href={page("specials")} onClick={handleNavigate}>Specials</a>
       </div>
     </div>
     {hasReservations && <a href={`${homeTarget}#reservations`} onClick={handleNavigate}>Reserve</a>}

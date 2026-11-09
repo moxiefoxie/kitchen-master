@@ -5,6 +5,8 @@ export type MenuItem = {
   description?: string;
   tags?: string[];
   allergens?: MenuAllergen[];
+  allergensReviewed?: boolean;
+  image?: { url: string; alternativeText?: string };
   restaurantScope?: string;
   locationSlugs?: string[];
 };

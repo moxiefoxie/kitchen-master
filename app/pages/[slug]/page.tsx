@@ -1,5 +1,7 @@
+import { validPreviewToken } from "@/lib/previewToken";
+import { draftMode } from "next/headers";
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import HappeningsCalendar from "@/app/components/HappeningsCalendar";
 import SiteHeader from "@/app/components/SiteHeader";
 import { contentAppliesToLocation } from "@/app/restaurantScope";
@@ -31,6 +33,7 @@ type SitePage = {
   pageType?: "home" | "story" | "private-dining" | "contact" | "careers" | "franchise" | "happenings" | "specials" | "custom";
   restaurantScope?: string;
   location?: { slug?: string } | null;
+  locations?: Array<{ slug: string }>;
   heroEyebrow?: string;
   heroTitle?: string;
   heroAccent?: string;
@@ -88,12 +91,12 @@ type PublicContent = {
 };
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://kitchen-master-two.vercel.app";
-const DEFAULT_EMAIL = "switham.gca@gmail.com";
+const DEFAULT_EMAIL = "savannah@andrewandsavannahconsulting.com";
 
 const FALLBACK_LOCATIONS: Location[] = [
   { name:"Suwanee",slug:"suwanee",state:"Georgia",address:"3131 Lawrenceville-Suwanee Rd, Ste B5",city:"Suwanee, GA 30024",phone:"470-589-1112",hours:"Tue–Fri 4:30–10 · Sat 11–10 · Sun 12–9:30",orderUrl:"https://order.toasttab.com/online/kitchen-master-bistro-2-3131-lawrenceville-suwanee-rd-b5",reservationUrl:"https://resy.com/cities/suwanee-ga/venues/kitchen-master-suwanee",contactEmail:DEFAULT_EMAIL,privateDiningEmail:DEFAULT_EMAIL,locationStatus:"open" },
-  { name:"Frisco",slug:"frisco",state:"Texas",address:"9285 Preston Rd",city:"Frisco, TX 75033",phone:"469-362-8001",hours:"Mon–Thu 11–2:30, 4:30–9 · Fri–Sat until 9:30",orderUrl:"https://order.toasttab.com/online/kitchen-master-bistro-9285-preston-rd",reservationUrl:"https://www.kitchenmasterbistro.com/reservations-frisco",contactEmail:DEFAULT_EMAIL,privateDiningEmail:DEFAULT_EMAIL,locationStatus:"open" },
-  { name:"Southlake",slug:"southlake",state:"Texas",address:"3311 E State Hwy 114",city:"Southlake, TX 76092",phone:"214-724-5600",hours:"Tue–Thu 11–9 · Fri–Sat 11–10",orderUrl:"https://order.toasttab.com/online/kitchen-master-bistro-southlake-3311-w-state-hwy-114",reservationUrl:"tel:+12147245600",contactEmail:DEFAULT_EMAIL,privateDiningEmail:DEFAULT_EMAIL,locationStatus:"open" },
+  { name:"Frisco",slug:"frisco",state:"Texas",address:"9285 Preston Rd",city:"Frisco, TX 75033",phone:"469-362-8001",hours:"Mon–Thu 11–2:30, 4:30–9 · Fri–Sat until 9:30",orderUrl:"https://order.toasttab.com/online/kitchen-master-bistro-9285-preston-rd",reservationUrl:"https://resy.com/cities/frisco-tx/venues/kitchen-master-frisco",contactEmail:DEFAULT_EMAIL,privateDiningEmail:DEFAULT_EMAIL,locationStatus:"open" },
+  { name:"Southlake",slug:"southlake",state:"Texas",address:"3311 E State Hwy 114",city:"Southlake, TX 76092",phone:"214-724-5600",hours:"Tue–Thu 11–9 · Fri–Sat 11–10",orderUrl:"https://order.toasttab.com/online/kitchen-master-bistro-southlake-3311-w-state-hwy-114",reservationUrl:"https://resy.com/cities/southlake-tx/venues/kitchen-master-southlake",contactEmail:DEFAULT_EMAIL,privateDiningEmail:DEFAULT_EMAIL,locationStatus:"open" },
   { name:"Midtown Atlanta",slug:"midtown",state:"Georgia",address:"Address to be announced",city:"Atlanta, GA",phone:"Coming soon",hours:"Opening details coming soon",contactEmail:DEFAULT_EMAIL,privateDiningEmail:DEFAULT_EMAIL,locationStatus:"coming-soon" },
 ];
 
@@ -129,7 +132,8 @@ const FALLBACK_PAGES: Record<string, SitePage> = {
   },
 };
 
-async function getContent(preview = false, fresh = false): Promise<PublicContent> {
+async function getContent(preview = false, fresh = false, token?: string): Promise<PublicContent> {
+  preview = preview && ((await draftMode()).isEnabled || validPreviewToken(token, process.env.STRAPI_PREVIEW_SECRET));
   try {
     const secret = process.env.STRAPI_PREVIEW_SECRET;
     const query = preview && secret ? `?preview=1&previewSecret=${encodeURIComponent(secret)}` : "";
@@ -145,8 +149,9 @@ function resolvePage(content: PublicContent, slug: string, locationSlug?: string
   const fallback = FALLBACK_PAGES[slug];
   const pageType = slug === "private-dining" || slug === "contact" || slug === "franchise" || slug === "happenings" || slug === "specials" ? slug : null;
   const candidates = content.pages?.filter((page) => (pageType && page.pageType === pageType) || page.slug === slug || page.documentId === slug) ?? [];
-  const globalPage = candidates.find((page) => page.restaurantScope === "all" || !page.location);
-  const locationPage = locationSlug ? candidates.find((page) => page.restaurantScope === locationSlug || page.location?.slug === locationSlug) : undefined;
+  const slugs = (page: SitePage) => page.locations?.length ? page.locations.map((location) => location.slug) : page.location?.slug ? [page.location.slug] : [];
+  const globalPage = candidates.find((page) => !slugs(page).length && (!page.restaurantScope || page.restaurantScope === "all"));
+  const locationPage = locationSlug ? candidates.find((page) => page !== globalPage && contentAppliesToLocation(page.restaurantScope, slugs(page), locationSlug)) : undefined;
   const directPage = candidates.find((page) => page.slug === slug || page.documentId === slug);
   const cmsPage = locationPage ?? globalPage ?? directPage;
   if (!cmsPage) return fallback ?? null;
@@ -227,23 +232,24 @@ function FranchiseForm({ locations, selected, config }: { locations: Location[];
   </form>;
 }
 
-export async function generateMetadata({ params, searchParams }: { params:Promise<{slug:string}>; searchParams:Promise<{preview?:string;location?:string}> }): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: { params:Promise<{slug:string}>; searchParams:Promise<{preview?:string;previewToken?:string;location?:string}> }): Promise<Metadata> {
   const { slug } = await params;
   if (slug === "our-story") return {};
   const query = await searchParams;
-  const content = await getContent(query.preview === "1");
+  const content = await getContent(query.preview === "1", false, query.previewToken);
   const { selected } = resolveLocation(content, query.location);
   const page = resolvePage(content, slug, selected.slug);
   if (!page) return {};
   return { title:{ absolute:page.seoTitle || page.title }, description:page.seoDescription || page.heroDescription, alternates:{ canonical:page.canonicalUrl || `${siteUrl}/pages/${page.slug}` }, robots:query.preview === "1" || page.noIndex ? { index:false,follow:false } : undefined };
 }
 
-export default async function CmsPage({ params, searchParams }: { params:Promise<{slug:string}>; searchParams:Promise<{preview?:string;location?:string;submitted?:string}> }) {
+export default async function CmsPage({ params, searchParams }: { params:Promise<{slug:string}>; searchParams:Promise<{preview?:string;previewToken?:string;location?:string;submitted?:string}> }) {
   const { slug } = await params;
   if (slug === "our-story") notFound();
   const query = await searchParams;
-  const content = await getContent(query.preview === "1");
+  const content = await getContent(query.preview === "1", false, query.previewToken);
   const { locations, selected } = resolveLocation(content, query.location);
+  if (selected.locationStatus === "coming-soon") redirect(`/?location=${encodeURIComponent(selected.slug)}`);
   const page = resolvePage(content, slug, selected.slug);
   if (!page) notFound();
   const background = imageUrl(page);

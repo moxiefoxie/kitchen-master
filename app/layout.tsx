@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  referrer: "no-referrer",
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://kitchen-master-two.vercel.app"),
   title: { default: "Kitchen Master | Taiwanese & Japanese Dining", template: "%s | Kitchen Master" },
   description: "Handcrafted soup dumplings, fresh sushi, and bold modern plates at Kitchen Master restaurants in Georgia and Texas.",
