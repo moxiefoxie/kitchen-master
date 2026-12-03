@@ -1,6 +1,7 @@
 import ContentImage from "@/app/components/ContentImage";
 import PageBackground from "@/app/components/PageBackground";
 import SubmissionForm from "@/app/components/SubmissionForm";
+import { InquiryRestaurantProvider, InquiryRestaurantText, InquiryRestaurantSelect, InquiryRestaurantCard } from "@/app/components/InquiryRestaurant";
 import { pageMetadata } from "@/lib/seo";
 import { validPreviewToken } from "@/lib/previewToken";
 import { draftMode } from "next/headers";
@@ -185,32 +186,28 @@ function happeningImageUrl(item: Happening) {
   return url.startsWith("/") ? `${cmsUrl}${url}` : url;
 }
 
-function locationField(locations: Location[], selected: Location, label = "Restaurant") {
-  return <label>{label}<select name="location" defaultValue={selected.slug} required>{locations.map((location) => <option value={location.slug} key={location.slug}>{location.name}{location.locationStatus === "coming-soon" ? " — Coming soon" : ""}</option>)}</select></label>;
-}
-
-function ContactForm({ locations, selected, config }: { locations: Location[]; selected: Location; config: FormConfig }) {
+function ContactForm({ config }: { config: FormConfig }) {
   const subjects = config.subjectOptions?.length ? config.subjectOptions : ["General question", "Order support", "Feedback about a visit", "Press or partnership", "Other"];
   return <SubmissionForm className="inquiry-form" action="/api/inquiry">
     <input type="hidden" name="inquiryType" value="contact" />
     <label>Full name<input name="name" maxLength={200} autoComplete="name" required /></label>
     <label>Email<input name="email" maxLength={320} type="email" autoComplete="email" required /></label>
     <label>Phone (optional)<input name="phone" maxLength={100} type="tel" autoComplete="tel" /></label>
-    {locationField(locations, selected)}
+    <InquiryRestaurantSelect />
     <label className="form-wide">What can we help with?<select name="subject" required defaultValue=""><option value="" disabled>Select a subject</option>{subjects.map((subject) => <option key={subject}>{subject}</option>)}</select></label>
     <label className="form-wide">Message<textarea name="message" maxLength={5000} rows={6} required /></label>
     <button className="button button-red" type="submit">{config.submitLabel || "Send message"} →</button>
   </SubmissionForm>;
 }
 
-function PrivateDiningForm({ locations, selected, config }: { locations: Location[]; selected: Location; config: FormConfig }) {
+function PrivateDiningForm({ config }: { config: FormConfig }) {
   const eventTypes = config.eventTypeOptions?.length ? config.eventTypeOptions : ["Birthday", "Wedding or rehearsal dinner", "Corporate event", "Family gathering", "Reception", "Other"];
   return <SubmissionForm className="inquiry-form" action="/api/inquiry">
     <input type="hidden" name="inquiryType" value="private-dining" />
     <label>Full name<input name="name" maxLength={200} autoComplete="name" required /></label>
     <label>Email<input name="email" maxLength={320} type="email" autoComplete="email" required /></label>
     <label>Phone<input name="phone" maxLength={100} type="tel" autoComplete="tel" required /></label>
-    {locationField(locations, selected)}
+    <InquiryRestaurantSelect />
     <label>Preferred date<input name="eventDate" type="date" required /></label>
     <label>Estimated guest count<input name="partySize" type="number" min="1" max="500" required /></label>
     <label className="form-wide">Occasion<select name="eventType" required defaultValue=""><option value="" disabled>Select an occasion</option>{eventTypes.map((eventType) => <option key={eventType}>{eventType}</option>)}</select></label>
@@ -219,7 +216,7 @@ function PrivateDiningForm({ locations, selected, config }: { locations: Locatio
   </SubmissionForm>;
 }
 
-function FranchiseForm({ locations, selected, config }: { locations: Location[]; selected: Location; config: FormConfig }) {
+function FranchiseForm({ config }: { config: FormConfig }) {
   const experienceOptions = config.experienceOptions?.length ? config.experienceOptions : ["Restaurant owner or operator", "Multi-unit operator", "Hospitality management", "Business ownership outside hospitality", "New to ownership"];
   const investmentOptions = config.investmentRangeOptions?.length ? config.investmentRangeOptions : ["Under $500,000", "$500,000–$1 million", "$1–$2 million", "$2 million+"];
   return <SubmissionForm className="inquiry-form" action="/api/inquiry">
@@ -227,7 +224,7 @@ function FranchiseForm({ locations, selected, config }: { locations: Location[];
     <label>Full name<input name="name" maxLength={200} autoComplete="name" required /></label>
     <label>Email<input name="email" maxLength={320} type="email" autoComplete="email" required /></label>
     <label>Phone<input name="phone" maxLength={100} type="tel" autoComplete="tel" required /></label>
-    {locationField(locations, selected, "Preferred Kitchen Master")}
+    <InquiryRestaurantSelect label="Preferred Kitchen Master" />
     <label>Target city and state<input name="targetMarket" maxLength={300} required /></label>
     <label>Hospitality experience<select name="experience" required defaultValue=""><option value="" disabled>Select one</option>{experienceOptions.map((option) => <option key={option}>{option}</option>)}</select></label>
     <label>Expected investment range<select name="investmentRange" required defaultValue=""><option value="" disabled>Select one</option>{investmentOptions.map((option) => <option key={option}>{option}</option>)}</select></label>
@@ -263,7 +260,6 @@ export default async function CmsPage({ params, searchParams }: { params:Promise
   const isHappeningsPage = slug === "happenings";
   const isSpecialsPage = slug === "specials";
   const formConfig = page.formConfig ?? {};
-  const locationCopy = (value: string) => value.replaceAll("{{location}}", selected.name);
   // Server-rendered request time governs event expiration; this is not client state.
   // eslint-disable-next-line react-hooks/purity
   const now = Date.now();
@@ -275,19 +271,19 @@ export default async function CmsPage({ params, searchParams }: { params:Promise
   const events = happenings.filter((item) => item.happeningType !== "special");
   const specials = happenings.filter((item) => item.happeningType === "special");
 
-  return <main className={`cms-page interior-page${isInquiryPage ? " inquiry-page" : ""}${isHappeningsPage || isSpecialsPage ? " happenings-page" : ""}${isSpecialsPage ? " specials-page" : ""}`}>{background && <PageBackground src={background} />}
+  const pageContent = <main className={`cms-page interior-page${isInquiryPage ? " inquiry-page" : ""}${isHappeningsPage || isSpecialsPage ? " happenings-page" : ""}${isSpecialsPage ? " specials-page" : ""}`}>{background && <PageBackground src={background} />}
     <SiteHeader location={selected} />
     {isInquiryPage ? <section className="form-page-layout">
       <div className="form-page-copy">
-        <p className="kicker">{page.heroEyebrow || page.title}{(slug === "contact" || slug === "private-dining") && ` · ${selected.name}`}</p>
+        <p className="kicker">{page.heroEyebrow || page.title}{(slug === "contact" || slug === "private-dining") && <> · <InquiryRestaurantText /></>}</p>
         <h1 id="main-content" tabIndex={-1}>{page.heroTitle || page.title}<br/><em>{page.heroAccent}</em></h1>
         {page.heroDescription && <p className="form-page-description">{page.heroDescription}</p>}
-        {(slug === "contact" || slug === "private-dining") && <aside className="page-location-card"><small>YOUR SELECTED RESTAURANT</small><h3>{selected.name}</h3><p>{selected.address}<br/>{selected.city}</p>{selected.phone && <a href={`tel:${selected.phone.replace(/[^\d+]/g, "")}`}>{selected.phone}</a>}{selected.hours && <p>{selected.hours}</p>}</aside>}
+        {(slug === "contact" || slug === "private-dining") && <InquiryRestaurantCard />}
       </div>
       <div className="inquiry-panel">
         {query.submitted === "1" ? <section className="inquiry-success"><small>MESSAGE RECEIVED</small><h2>Thank you.</h2><p>{slug === "franchise" ? "Our development team will review your information and follow up when there may be a fit." : `Your message has been sent to the ${selected.name} team.`}</p></section> : <>
-          <div className="inquiry-form-intro"><small>{formConfig.formEyebrow || (slug === "contact" ? "SEND A NOTE" : slug === "private-dining" ? "EVENT INQUIRY" : "FRANCHISE INQUIRY")}</small><h2>{formConfig.formTitle ? locationCopy(formConfig.formTitle) : slug === "contact" ? `Contact ${selected.name}.` : slug === "private-dining" ? `Plan with ${selected.name}.` : "Introduce yourself."}</h2><p>{formConfig.formDescription || "Required fields help us route your message to the right team."}</p></div>
-          {slug === "contact" ? <ContactForm locations={locations} selected={selected} config={formConfig} /> : slug === "private-dining" ? <PrivateDiningForm locations={locations} selected={selected} config={formConfig} /> : <FranchiseForm locations={locations} selected={selected} config={formConfig} />}
+          <div className="inquiry-form-intro"><small>{formConfig.formEyebrow || (slug === "contact" ? "SEND A NOTE" : slug === "private-dining" ? "EVENT INQUIRY" : "FRANCHISE INQUIRY")}</small><h2><InquiryRestaurantText template={formConfig.formTitle || (slug === "contact" ? "Contact {{location}}." : slug === "private-dining" ? "Plan with {{location}}." : "Introduce yourself.")} /></h2><p>{formConfig.formDescription || "Required fields help us route your message to the right team."}</p></div>
+          {slug === "contact" ? <ContactForm config={formConfig} /> : slug === "private-dining" ? <PrivateDiningForm config={formConfig} /> : <FranchiseForm config={formConfig} />}
         </>}
       </div>
     </section> : <>
@@ -307,4 +303,5 @@ export default async function CmsPage({ params, searchParams }: { params:Promise
     </section> : page.sections?.map((section, index) => <section className="cms-content-block" key={index}>{section.eyebrow && <small>{section.eyebrow}</small>}{section.heading && <h2>{section.heading}</h2>}{section.body && <p>{section.body}</p>}{section.linkUrl && <a className="button button-red" href={section.linkUrl}>{section.linkLabel || "Learn more"} →</a>}</section>)}
     </>}
   </main>;
+  return isInquiryPage ? <InquiryRestaurantProvider key={selected.slug} locations={locations} initialSlug={selected.slug}>{pageContent}</InquiryRestaurantProvider> : pageContent;
 }

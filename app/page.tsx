@@ -18,5 +18,5 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const initialLocation = ['suwanee','frisco','southlake','midtown'].includes(query.location || '') ? query.location : undefined;
   const content = await getPublicContent();
   const menus = Array.isArray(content?.menuCategories) ? normalizeMenuCatalog(content.menuCategories, STRAPI_URL) : undefined;
-  return <HomeClient initialLocation={initialLocation} initialMenus={menus} playIntro={!initialLocation} />;
+  return <HomeClient key={initialLocation || 'gateway'} initialLocation={initialLocation} initialMenus={menus} playIntro={!initialLocation} />;
 }
