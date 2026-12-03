@@ -228,3 +228,16 @@ footer{background:#151311;color:white;padding:80px 6vw 25px}.footer-top{display:
 .location-cards button,.location-cards a{min-height:44px;display:inline-flex;align-items:center}
 .location-card-actions button,.location-card-actions a{min-height:44px;display:inline-flex;align-items:center;font-size:12px!important}
 .location-card-hours{color:#b9b1a8!important}
+/* Maintain contrast on each section's actual background. */
+.privacy-page{color:#29231e}
+.drinks-menu .menu-item-title>span{color:#882020}
+.hero h1 em,.location-gateway h1 em,.reservations h2 em,.full-menu:not(.drinks-menu) h2 em,.feature-copy h2 em,.locations-section-head h2 em,.form-page-copy h1 em,.cms-page-hero h1 em{color:#e7a69a}
+.menu-tabs button,.nav-popover a{font-size:12px}
+.menu-disclaimer{font-size:12px;line-height:1.6;color:#b4aaa1}
+.drinks-menu .menu-disclaimer{color:#655c53}
+.allergen-legend-item{font-size:11px;color:#b4aaa1}
+.reservations .resy-note{font-size:12px;line-height:1.6;color:#b9b1a8}
+.inquiry-form-intro small,.page-location-card small,.location-card-top small,.location-card-top span{font-size:11px!important}
+.site-header:focus-within{transform:translateY(0);opacity:1;visibility:visible}
+.announcement-banner>a,.announcement-banner>button{min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+.privacy-page h1{letter-spacing:-1px}.privacy-page h2{letter-spacing:-.4px;line-height:1.3}

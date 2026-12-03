@@ -28,7 +28,7 @@ export default function AnnouncementBanner({ item, locationSlug, visible = true 
     ? `${rawHref}${rawHref.includes("?") ? "&" : "?"}location=${encodeURIComponent(locationSlug)}`
     : rawHref;
 
-  return <aside className={`announcement-banner${visible ? "" : " announcement-banner-hidden"}`} aria-label="Current Kitchen Master announcement">
+  return <aside inert={!visible} className={`announcement-banner${visible ? "" : " announcement-banner-hidden"}`} aria-label="Current Kitchen Master announcement">
     <div>
       {item.eyebrow && <small>{item.eyebrow}</small>}
       <strong>{item.title}</strong>
