@@ -108,7 +108,34 @@
         ]
       }
     ],
-    "decision": "Do not force React Router 7 or Zod 4 into Strapi packages that require incompatible major APIs. Track supported vendor fixes; limit admin access and review exposed parsing paths. Residual advisories remain open, not suppressed.",
-    "overrides": "Scoped HTTP adapter, glob/minimatch, tar and ws fixes validated by CMS build, boot and archive roundtrip."
+    "decision": "Raw audit findings remain open; targeted source backports and application-level mitigations are applied and regression tested. No advisory suppression or version spoofing. See cms/docs/security-backports.md for scope and remaining limitations.",
+    "overrides": "Scoped HTTP adapter, glob/minimatch, tar and ws fixes validated by CMS build, boot and archive roundtrip.",
+    "mitigations": [
+      {
+        "finding": "GHSA-x8j4-g9rr-8j87",
+        "status": "backported",
+        "scope": "Linear trailing-slash scans in used router CJS/ESM entry points and unminified UMD."
+      },
+      {
+        "finding": "GHSA-wrjc-x8rr-h8h6; GHSA-7m2v-44vx-v55w",
+        "status": "application-mitigated",
+        "scope": "Strapi login redirectTo rejects control characters, backslashes and off-origin URLs. General router APIs remain affected; new untrusted destinations need review."
+      },
+      {
+        "finding": "GHSA-337j-9hxr-rhxg",
+        "status": "not-exposed-in-reviewed-architecture",
+        "scope": "No manual React Router SSR/hydration of attacker-controlled errors in this CMS."
+      },
+      {
+        "finding": "GHSA-mrhx-c7xc-m3w5",
+        "status": "patched-supported-peers-and-backported-legacy-bounds",
+        "scope": "AI SDK peers use official Zod 4.6.7. Koa Zod 3 array/set upper bounds reject before walking elements; these Koa usages validate server configuration."
+      }
+    ],
+    "validation": [
+      "Security regression tests required before CMS builds",
+      "Patch application fails installation on incompatible changes",
+      "Raw npm audit remains unsuppressed"
+    ]
   }
 }
