@@ -1,5 +1,5 @@
 {
-  "syncedAt": "2026-12-03T16:08:54.766Z",
+  "syncedAt": "2026-12-03T16:14:30.198Z",
   "source": "https://devoted-angel-d525a2a640.strapiapp.com",
   "food": [
     {
@@ -6916,12 +6916,7 @@
           "description": "Refillable · Coke · Coke Zero · Sprite · Lemonade · Blue Powerade · Diet Coke · Orange Fanta · Barq’s Root Beer · Dr. Pepper",
           "tags": [],
           "allergensReviewed": false,
-          "allergens": [
-            {
-              "name": "Wheat",
-              "slug": "wheat"
-            }
-          ],
+          "allergens": [],
           "restaurantScope": "southlake",
           "locationSlugs": [
             "southlake"
@@ -6969,12 +6964,7 @@
           "description": "Honey Wintermelon · Apple Sidra · Taiwanese Root Beer",
           "tags": [],
           "allergensReviewed": false,
-          "allergens": [
-            {
-              "name": "Wheat",
-              "slug": "wheat"
-            }
-          ],
+          "allergens": [],
           "restaurantScope": "southlake",
           "locationSlugs": [
             "southlake"
@@ -7043,12 +7033,7 @@
           "description": "Honey Wintermelon · Apple Soda · Taiwanese Root Beer",
           "tags": [],
           "allergensReviewed": false,
-          "allergens": [
-            {
-              "name": "Wheat",
-              "slug": "wheat"
-            }
-          ],
+          "allergens": [],
           "restaurantScope": "frisco",
           "locationSlugs": [
             "frisco"
@@ -7060,12 +7045,7 @@
           "description": "Abita Root Beer - $4.50 · Ginger Ale - $3.50",
           "tags": [],
           "allergensReviewed": false,
-          "allergens": [
-            {
-              "name": "Wheat",
-              "slug": "wheat"
-            }
-          ],
+          "allergens": [],
           "restaurantScope": "frisco",
           "locationSlugs": [
             "frisco"
