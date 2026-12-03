@@ -1,7 +1,7 @@
 "use client";
 import * as Sentry from "@sentry/nextjs";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { DRINK_CATEGORIES, HAPPY_HOUR_CATEGORIES, MENU_CATEGORIES } from "./menuData";
 import AnnouncementBanner, { type AnnouncementHappening } from "./components/AnnouncementBanner";
 import AllergenIcons, { AllergenLegend } from "./components/AllergenIcons";
@@ -9,6 +9,8 @@ import AllergenFilter from "./components/AllergenFilter";
 import { matchesAllergenFilter } from "./menuFilters";
 import { normalizeMenuCatalog, type MenuCatalog } from "../lib/menuCatalog";
 import menuSnapshot from "./menuSnapshot.json";
+import CategoryTabs from "./components/CategoryTabs";
+import Modal from "./components/Modal";
 import HeaderNav from "./components/HeaderNav";
 import ResyEmbed from "./components/ResyEmbed";
 import { contentAppliesToLocation } from "./restaurantScope";
@@ -251,6 +253,8 @@ export default function HomeClient({ initialLocation, playIntro, initialMenus }:
   const [requestedDrinkCategory, setActiveDrinkCategory] = useState((initialMenus?.drink ?? DRINK_CATEGORIES).find(c => contentAppliesToLocation(c.restaurantScope, c.locationSlugs, initialLocation || "suwanee"))?.name ?? "");
   const [happyHourCategories, setHappyHourCategories] = useState(initialMenus?.happyHour ?? HAPPY_HOUR_CATEGORIES);
   const [requestedHappyHourCategory, setActiveHappyHourCategory] = useState((initialMenus?.happyHour ?? HAPPY_HOUR_CATEGORIES).find(c => contentAppliesToLocation(c.restaurantScope, c.locationSlugs, initialLocation || "suwanee"))?.name ?? "");
+  const insiderBusy = useRef(false);
+  const [insiderError, setInsiderError] = useState("");
   const [popupOpen, setPopupOpen] = useState(false);
   const [insiderEmail, setInsiderEmail] = useState("");
   const [insiderStatus, setInsiderStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
@@ -365,14 +369,22 @@ export default function HomeClient({ initialLocation, playIntro, initialMenus }:
 
   async function joinInsiders(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (insiderBusy.current) return;
+    insiderBusy.current = true;
+    const form = new FormData(event.currentTarget);
+    setInsiderError("");
     setInsiderStatus("sending");
     const response = await fetch("/api/insiders", {
       method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ email: insiderEmail, preferredLocation: selectedLocation.id }),
+      headers: { "content-type": "application/json", Accept: "application/json" },
+      signal: AbortSignal.timeout(30_000),
+      body: JSON.stringify({ email: insiderEmail, preferredLocation: selectedLocation.id, companyWebsite: form.get("companyWebsite") }),
     }).catch(() => null);
     if (!response?.ok) Sentry.captureException(new Error("Insiders signup failed"), { tags: { area: "insiders" } });
+    const result = await response?.json().catch(() => null);
+    if (!response?.ok) setInsiderError(result?.error || "We couldn’t complete your signup. Please try again.");
     setInsiderStatus(response?.ok ? "success" : "error");
+    insiderBusy.current = false;
   }
 
   useEffect(() => {
@@ -553,7 +565,9 @@ export default function HomeClient({ initialLocation, playIntro, initialMenus }:
         </div><p>Kitchen Master</p>
       </section>}
       {!locationChosen && (
+        <Modal className="location-gateway-modal" labelId="location-gateway-title" onClose={() => setLocationChosen(true)} fallbackFocusId="top">
         <section className="location-gateway" aria-labelledby="location-gateway-title">
+          <button className="gateway-close" onClick={() => setLocationChosen(true)} aria-label={`Continue to ${selectedLocation.name}`}>Continue to {selectedLocation.name} ×</button>
           <div className="gateway-dumpling gateway-logo-final" aria-hidden="true"><img src="/images/logo-transparent-v2.png" alt="" /></div>
           <div className="gateway-brand"><span className="brand-mark">KM</span><span>KITCHEN MASTER</span></div>
           <div className="gateway-copy">
@@ -575,15 +589,17 @@ export default function HomeClient({ initialLocation, playIntro, initialMenus }:
           <button className="gateway-nearest" onClick={findNearest} disabled={locationState === "loading"}>
             {locationState === "loading" ? "Finding your nearest restaurant…" : "Use my current location"}
           </button>
+          {locationState === "denied" && <p role="status">We couldn’t access your location. Please choose a restaurant above.</p>}
         </section>
+        </Modal>
       )}
-      <header className={`site-header ${headerVisible ? "header-visible" : "header-hidden"} ${pageScrolled ? "header-scrolled" : ""}`}>
+      <header onKeyDown={event => { if (event.key === "Escape" && menuOpen) { setMenuOpen(false); document.getElementById("home-menu-toggle")?.focus(); } }} className={`site-header ${headerVisible ? "header-visible" : "header-hidden"} ${pageScrolled ? "header-scrolled" : ""}`}>
         <a className="brand" href="#top" aria-label="Kitchen Master home">
           <span className="brand-mark">KM</span>
           <span>KITCHEN MASTER</span>
         </a>
-        {!comingSoon && <nav className={menuOpen ? "nav nav-open" : "nav"} aria-label="Main navigation">
-          <HeaderNav locationSlug={selectedLocation.id} hasReservations={Boolean(selectedLocation.reservationUrl)} isHome onNavigate={() => setMenuOpen(false)} />
+        {!comingSoon && <nav id="home-navigation" className={menuOpen ? "nav nav-open" : "nav"} aria-label="Main navigation">
+          <HeaderNav locationSlug={selectedLocation.id} orderUrl={selectedLocation.orderUrl} hasReservations={Boolean(selectedLocation.reservationUrl)} isHome onNavigate={() => setMenuOpen(false)} />
         </nav>}
         <div className="header-actions">
           <label className="location-select">
@@ -594,19 +610,19 @@ export default function HomeClient({ initialLocation, playIntro, initialMenus }:
           </label>
           {!comingSoon && <a className="header-cta" href={selectedLocation.orderUrl} target="_blank" rel="noreferrer">Order online</a>}
         </div>
-        {!comingSoon && <button className="menu-toggle" onClick={() => setMenuOpen(!menuOpen)} aria-expanded={menuOpen} aria-label="Toggle menu">{menuOpen ? "×" : "☰"}</button>}
+        {!comingSoon && <button id="home-menu-toggle" aria-controls="home-navigation" className="menu-toggle" onClick={() => setMenuOpen(!menuOpen)} aria-expanded={menuOpen} aria-label={menuOpen ? "Close menu" : "Open menu"}>{menuOpen ? "×" : "☰"}</button>}
       </header>
       {!comingSoon && locationChosen && !introPlaying && <AnnouncementBanner item={activeAnnouncement} locationSlug={selectedLocation.id} visible={headerVisible} />}
 
-      <section className="hero" id="top" style={(selectedLocation.heroImageUrl || homePage.heroImageUrl) ? { backgroundImage: `url(${selectedLocation.heroImageUrl || homePage.heroImageUrl})` } : undefined}>
+      <section tabIndex={-1} className="hero" id="top" style={(selectedLocation.heroImageUrl || homePage.heroImageUrl) ? { backgroundImage: `url(${selectedLocation.heroImageUrl || homePage.heroImageUrl})` } : undefined}>
         <div className="hero-shade" />
         <div className="hero-copy">
           {comingSoon ? <>
             <p className="kicker">Kitchen Master · {selectedLocation.name}</p>
-            <h1>Coming<br /><em>soon.</em></h1>
+            <h1 id="main-content" tabIndex={-1}>Coming<br /><em>soon.</em></h1>
           </> : <>
           <p className="kicker">{selectedLocation.heroEyebrow || siteSettings.heroEyebrow}</p>
-          <h1>{selectedLocation.heroTitle || siteSettings.heroTitle}<br /><em>{selectedLocation.heroAccent || siteSettings.heroAccent}</em></h1>
+          <h1 id="main-content" tabIndex={-1}>{selectedLocation.heroTitle || siteSettings.heroTitle}<br /><em>{selectedLocation.heroAccent || siteSettings.heroAccent}</em></h1>
           <p className="hero-sub">{(selectedLocation.heroDescription || siteSettings.heroDescription).replace("{{location}}", selectedLocation.name)}</p>
           <div className="hero-actions">
             <a className="button button-red" href="#menu">Explore the menu <span>↗</span></a>
@@ -651,11 +667,9 @@ export default function HomeClient({ initialLocation, playIntro, initialMenus }:
       <section className="full-menu" id="full-menu">
         <div className="full-menu-head"><div><p className="kicker">{selectedLocation.name.toUpperCase()} DINNER MENU</p><h2>{homePage.foodMenuTitle}</h2></div><p>{homePage.foodMenuDescription}</p></div>
         <AllergenFilter selected={excludedAllergens} onChange={setExcludedAllergens} />
-        <div className="menu-tabs" role="tablist" aria-label="Menu categories">
-          {availableFoodCategories.map((category) => <button role="tab" aria-selected={activeMenuCategory === category.name} className={activeMenuCategory === category.name ? "active" : ""} onClick={() => setActiveMenuCategory(category.name)} key={category.name}>{category.name}</button>)}
-        </div>
+        <CategoryTabs id="food" label="Menu categories" categories={availableFoodCategories} active={activeMenuCategory} onChange={setActiveMenuCategory} />
         {availableFoodCategories.filter((category) => category.name === activeMenuCategory).map((category) => (
-          <div className="menu-panel" role="tabpanel" key={category.name}>
+          <div className="menu-panel" role="tabpanel" id="food-panel" tabIndex={0} aria-labelledby={`food-tab-${availableFoodCategories.findIndex(item => item.name === activeMenuCategory)}`} key={category.name}>
             <div className="menu-panel-title"><span>菜單</span><div><h3>{category.name}</h3>{category.note && <p>{category.note}</p>}</div></div>
             <div className="menu-items">
               {category.items.length === 0 && <p className="menu-empty" role="status">{excludedAllergens.length ? "No items match these allergen filters in this category." : "No items available in this category."}</p>}{category.items.map((item) => <article className="menu-item" key={item.name}>{item.image?.url && <img className="menu-item-image" src={item.image.url} alt={item.image.alternativeText || item.name} loading="lazy" width="480" height="320" />}
@@ -674,11 +688,9 @@ export default function HomeClient({ initialLocation, playIntro, initialMenus }:
 
       <section className="full-menu drinks-menu" id="drinks">
         <div className="full-menu-head"><div><p className="kicker">{homePage.drinkEyebrow}</p><h2>{homePage.drinkTitle}<br /><em>{homePage.drinkAccent}</em></h2></div><p>{homePage.drinkDescription}</p></div>
-        <div className="menu-tabs" role="tablist" aria-label="Drink categories">
-          {availableDrinkCategories.map((category) => <button role="tab" aria-selected={activeDrinkCategory === category.name} className={activeDrinkCategory === category.name ? "active" : ""} onClick={() => setActiveDrinkCategory(category.name)} key={category.name}>{category.name}</button>)}
-        </div>
+        <CategoryTabs id="drink" label="Drink categories" categories={availableDrinkCategories} active={activeDrinkCategory} onChange={setActiveDrinkCategory} />
         {availableDrinkCategories.filter((category) => category.name === activeDrinkCategory).map((category) => (
-          <div className="menu-panel" role="tabpanel" key={category.name}>
+          <div className="menu-panel" role="tabpanel" id="drink-panel" tabIndex={0} aria-labelledby={`drink-tab-${availableDrinkCategories.findIndex(item => item.name === activeDrinkCategory)}`} key={category.name}>
             <div className="menu-panel-title"><span>乾杯</span><div><h3>{category.name}</h3>{category.note && <p>{category.note}</p>}</div></div>
             <div className="menu-items">
               {category.items.length === 0 && <p className="menu-empty" role="status">{excludedAllergens.length ? "No items match these allergen filters in this category." : "No items available in this category."}</p>}{category.items.map((item) => <article className="menu-item" key={item.name}>{item.image?.url && <img className="menu-item-image" src={item.image.url} alt={item.image.alternativeText || item.name} loading="lazy" width="480" height="320" />}<div className="menu-item-title"><h4>{item.name}</h4><span>{item.price}</span></div>{item.description && <p>{item.description}</p>}<AllergenIcons allergens={item.allergens} reviewed={item.allergensReviewed} /></article>)}
@@ -697,11 +709,9 @@ export default function HomeClient({ initialLocation, playIntro, initialMenus }:
           </div>
           <div className="happy-hour-content">
             {availableHappyHourCategories.length > 0 ? <>
-              <div className="menu-tabs" role="tablist" aria-label="Happy hour categories">
-                {availableHappyHourCategories.map((category) => <button role="tab" aria-selected={activeHappyHourCategory === category.name} className={activeHappyHourCategory === category.name ? "active" : ""} onClick={() => setActiveHappyHourCategory(category.name)} key={category.name}>{category.name}</button>)}
-              </div>
+              <CategoryTabs id="happy-hour" label="Happy hour categories" categories={availableHappyHourCategories} active={activeHappyHourCategory} onChange={setActiveHappyHourCategory} />
               {availableHappyHourCategories.filter((category) => category.name === activeHappyHourCategory).map((category) => (
-                <div className="menu-panel" role="tabpanel" key={category.name}>
+                <div className="menu-panel" role="tabpanel" id="happy-hour-panel" tabIndex={0} aria-labelledby={`happy-hour-tab-${availableHappyHourCategories.findIndex(item => item.name === activeHappyHourCategory)}`} key={category.name}>
                   <div className="menu-panel-title"><span>乾杯</span><div><h3>{category.name}</h3>{category.note && <p>{category.note}</p>}</div></div>
                   <div className="menu-items">{category.items.length === 0 && <p className="menu-empty" role="status">{excludedAllergens.length ? "No items match these allergen filters in this category." : "No items available in this category."}</p>}{category.items.map((item) => <article className="menu-item" key={item.name}>{item.image?.url && <img className="menu-item-image" src={item.image.url} alt={item.image.alternativeText || item.name} loading="lazy" width="480" height="320" />}<div className="menu-item-title"><h4>{item.name}</h4><span>{item.price}</span></div>{item.description && <p>{item.description}</p>}{Boolean(item.tags?.length || item.allergens?.length || !item.allergensReviewed) && <div className="menu-item-meta">{item.tags?.length ? <div className="menu-tags">{item.tags.map((tag) => <small key={tag}>{tag}</small>)}</div> : null}<AllergenIcons allergens={item.allergens} reviewed={item.allergensReviewed} /></div>}</article>)}</div>
                 </div>
@@ -751,7 +761,7 @@ export default function HomeClient({ initialLocation, playIntro, initialMenus }:
               <p className="location-card-hours" style={{margin:"20px 0 0",color:"#817a74",font:"13px/1.6 Georgia, serif"}}>{location.hours}</p>
               <div className="location-card-actions" style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:18,marginTop:"auto",paddingTop:26,borderTop:"1px solid #3c3834"}}>
                 {location.status === "open" ? <>
-                  <button style={{padding:0,border:0,background:"none",color:"#d06763",fontSize:8,fontWeight:800,letterSpacing:1.3,textTransform:"uppercase",cursor:"pointer"}} onClick={() => showLocation(location.id)}>Select →</button>
+                  <button style={{padding:0,border:0,background:"none",color:"#d06763",fontSize:8,fontWeight:800,letterSpacing:1.3,textTransform:"uppercase",cursor:"pointer"}} aria-label={`Select ${location.name}`} onClick={() => showLocation(location.id)}>Select →</button>
                   <a style={{color:"white",fontSize:8,fontWeight:800,letterSpacing:1.3,textTransform:"uppercase"}} href={`https://maps.google.com/?q=${encodeURIComponent(`${location.address}, ${location.city}`)}`} target="_blank" rel="noreferrer">Directions ↗</a>
                 </> : <span style={{color:"#918a84",fontSize:8,fontWeight:800,letterSpacing:1.3,textTransform:"uppercase"}}>Coming soon</span>}
               </div>
@@ -771,8 +781,8 @@ export default function HomeClient({ initialLocation, playIntro, initialMenus }:
         </div>
       </section>
 
-      {popupOpen && activeCampaign && <div className="campaign-backdrop" role="presentation" style={{position:"fixed",inset:0,zIndex:3000,padding:24,display:"grid",placeItems:"center",background:"rgba(13,11,9,.76)",backdropFilter:"blur(8px)"}} onMouseDown={(event) => { if (event.target === event.currentTarget) closePopup(); }}>
-        <section className="campaign-popup" role="dialog" aria-modal="true" aria-labelledby="campaign-title" style={{position:"relative",width:"min(720px, 100%)",minHeight:480,padding:"64px clamp(32px, 6vw, 68px)",overflow:"hidden",border:"1px solid #d3cbc0",background:"radial-gradient(circle at 88% 14%, #e8d7ca 0, transparent 32%), #f5f1e9",color:"#171513",boxShadow:"0 32px 100px rgba(0,0,0,.55)"}}>
+      {popupOpen && activeCampaign && <Modal labelId="campaign-title" onClose={closePopup} fallbackFocusId="top">
+        <section className="campaign-popup" style={{position:"relative",width:"min(720px, 100%)",minHeight:480,padding:"64px clamp(32px, 6vw, 68px)",overflow:"hidden",border:"1px solid #d3cbc0",background:"radial-gradient(circle at 88% 14%, #e8d7ca 0, transparent 32%), #f5f1e9",color:"#171513",boxShadow:"0 32px 100px rgba(0,0,0,.55)"}}>
           <button className="campaign-close" style={{position:"absolute",right:24,top:20,zIndex:3,width:42,height:42,border:"1px solid #9d958a",borderRadius:"50%",background:"transparent",fontSize:27,cursor:"pointer"}} onClick={closePopup} aria-label="Close popup">×</button>
           <div aria-hidden="true" style={{position:"absolute",right:-105,bottom:-145,width:340,height:340,borderRadius:"50%",background:"#882020"}} />
           <div className="campaign-mark" aria-hidden="true" style={{position:"absolute",zIndex:1,right:34,bottom:30,width:76,height:76,display:"grid",placeItems:"center",border:"2px solid white",borderRadius:"50%",color:"white",font:"700 22px Georgia, serif"}}>KM</div>
@@ -786,18 +796,20 @@ export default function HomeClient({ initialLocation, playIntro, initialMenus }:
             <p className="kicker dark" style={{position:"relative",zIndex:2,margin:"0 0 28px",fontSize:10,fontWeight:800,letterSpacing:3,textTransform:"uppercase",color:"#766f67"}}>{activeCampaign?.eyebrow || "Kitchen Master Insiders"}</p>
             <h2 id="campaign-title" style={{position:"relative",zIndex:2,margin:"0 0 24px",maxWidth:560,fontSize:"clamp(48px, 6vw, 72px)",fontWeight:400,lineHeight:.93,letterSpacing:-2}}>{activeCampaign?.title || "Your table has"}<br /><em style={{color:"#882020",fontWeight:400}}>{activeCampaign?.accent || "its advantages."}</em></h2>
             <p style={{position:"relative",zIndex:2,maxWidth:500,margin:"0 0 28px",color:"#5e5851",font:"18px/1.6 Georgia, serif"}}>{(activeCampaign?.body || "Join for restaurant news, special events, and rewards—with your selected restaurant as your preferred Kitchen Master.").replace("your selected restaurant", selectedLocation.name)}</p>
-            {insiderStatus === "success" ? <div className="campaign-success" style={{position:"relative",zIndex:2,maxWidth:510,padding:20,border:"1px solid #bdb4a8",background:"#fffdf9",font:"18px Georgia, serif"}}>You’re on the list. Welcome inside.</div> : <form className="insiders-form" style={{position:"relative",zIndex:2,maxWidth:510,display:"flex",flexWrap:"wrap",gap:10}} onSubmit={joinInsiders}>
-              <label style={{flex:"1 1 240px"}}><span style={{position:"absolute",width:1,height:1,overflow:"hidden"}}>Email address</span><input style={{width:"100%",height:54,padding:"0 18px",border:"1px solid #bdb4a8",background:"#fffdf9",font:"16px Georgia, serif"}} type="email" value={insiderEmail} onChange={(event) => setInsiderEmail(event.target.value)} placeholder="you@example.com" required /></label>
+            {insiderStatus === "success" ? <div className="campaign-success" role="status" style={{position:"relative",zIndex:2,maxWidth:510,padding:20,border:"1px solid #bdb4a8",background:"#fffdf9",font:"18px Georgia, serif"}}>You’re on the list. Welcome inside.</div> : <form className="insiders-form" style={{position:"relative",zIndex:2,maxWidth:510,display:"flex",flexWrap:"wrap",gap:10}} onSubmit={joinInsiders}>
+              <label style={{flex:"1 1 240px"}}><span style={{position:"absolute",width:1,height:1,overflow:"hidden"}}>Email address</span><input style={{width:"100%",height:54,padding:"0 18px",border:"1px solid #bdb4a8",background:"#fffdf9",font:"16px Georgia, serif"}} type="email" autoComplete="email" maxLength={320} disabled={insiderStatus === "sending"} value={insiderEmail} onChange={(event) => setInsiderEmail(event.target.value)} placeholder="you@example.com" required /></label>
               <button className="button button-red" style={{height:54,border:0,cursor:"pointer"}} disabled={insiderStatus === "sending"}>{insiderStatus === "sending" ? "Joining…" : (activeCampaign?.buttonLabel || "Join the Insiders")} <span>→</span></button>
-              {insiderStatus === "error" && <small style={{flexBasis:"100%",color:"#882020"}}>Signup isn’t connected yet. Please try again later.</small>}
+              {insiderStatus === "error" && <p role="alert" style={{flexBasis:"100%",color:"#882020"}}>{insiderError}</p>}
+              <label className="form-trap" aria-hidden="true">Leave empty<input name="companyWebsite" tabIndex={-1} autoComplete="off" /></label>
+              <p className="signup-privacy">By joining, you agree to receive Kitchen Master emails. Unsubscribe anytime. <a href="/privacy">Privacy notice</a>.</p>
             </form>}
           </>}
         </section>
-      </div>}
+      </Modal>}
 
       <footer>
         <div className="footer-top"><div className="footer-brand"><span className="brand-mark">KM</span><h2>KITCHEN<br />MASTER</h2><p>{homePage.footerTagline}</p></div>{locationStates.map((state) => <div className="footer-locations" key={state}><small>{state.toUpperCase()}</small>{locations.filter((location) => location.state === state).map((location) => <button key={location.id} onClick={() => showLocation(location.id)}>{location.name} {location.status === "open" ? <span>→</span> : <em>Coming soon</em>}</button>)}</div>)}<div><small>FOLLOW</small><a href={selectedLocation.instagramUrl || siteSettings.instagramUrl} target="_blank" rel="noreferrer">Instagram ↗</a><a href={selectedLocation.facebookUrl || siteSettings.facebookUrl} target="_blank" rel="noreferrer">Facebook ↗</a></div></div>
-        <div className="footer-bottom"><span>{homePage.footerCopyright}</span><span>{selectedLocation.contactEmail || siteSettings.contactEmail}</span><span>{selectedLocation.city}</span></div>
+        <div className="footer-bottom"><span>{homePage.footerCopyright}</span><span>{selectedLocation.contactEmail || siteSettings.contactEmail}</span><span>{selectedLocation.city}</span><a href="/privacy">Privacy notice</a></div>
       </footer>
       <section className="footer-signup" aria-labelledby="footer-signup-title">
         <div>
@@ -809,11 +821,11 @@ export default function HomeClient({ initialLocation, playIntro, initialMenus }:
           {insiderStatus === "success" ? <p className="footer-signup-success" role="status">You’re on the list. Welcome inside.</p> : <form onSubmit={joinInsiders} aria-label="Join Kitchen Master Insiders">
             <label htmlFor="footer-insider-email">Email address</label>
             <div className="footer-signup-fields">
-              <input id="footer-insider-email" type="email" autoComplete="email" value={insiderEmail} onChange={(event) => setInsiderEmail(event.target.value)} placeholder="you@example.com" required disabled={insiderStatus === "sending"} />
+              <input id="footer-insider-email" type="email" maxLength={320} autoComplete="email" value={insiderEmail} onChange={(event) => setInsiderEmail(event.target.value)} placeholder="you@example.com" required disabled={insiderStatus === "sending"} />
               <button className="button button-red" disabled={insiderStatus === "sending"}>{insiderStatus === "sending" ? "Joining…" : "Join the Insiders"} <span aria-hidden="true">→</span></button>
             </div>
-            {insiderStatus === "error" && <p className="footer-signup-error" role="alert">We couldn’t complete your signup. Please try again.</p>}
-            <p className="footer-signup-note">By joining, you agree to receive Kitchen Master emails. Unsubscribe anytime.</p>
+            {insiderStatus === "error" && <p className="footer-signup-error" role="alert">{insiderError}</p>}
+            <label className="form-trap" aria-hidden="true">Leave empty<input name="companyWebsite" tabIndex={-1} autoComplete="off" /></label><p className="footer-signup-note">By joining, you agree to receive Kitchen Master emails. Unsubscribe anytime. <a href="/privacy">Privacy notice</a>.</p>
           </form>}
         </div>
       </section>

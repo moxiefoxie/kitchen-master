@@ -1,3 +1,4 @@
+import SubmissionForm from "@/app/components/SubmissionForm";
 import { pageMetadata } from "@/lib/seo";
 import { validPreviewToken } from "@/lib/previewToken";
 import { draftMode } from "next/headers";
@@ -188,49 +189,49 @@ function locationField(locations: Location[], selected: Location, label = "Resta
 
 function ContactForm({ locations, selected, config }: { locations: Location[]; selected: Location; config: FormConfig }) {
   const subjects = config.subjectOptions?.length ? config.subjectOptions : ["General question", "Order support", "Feedback about a visit", "Press or partnership", "Other"];
-  return <form className="inquiry-form" action="/api/inquiry" method="post">
+  return <SubmissionForm className="inquiry-form" action="/api/inquiry">
     <input type="hidden" name="inquiryType" value="contact" />
-    <label>Full name<input name="name" autoComplete="name" required /></label>
-    <label>Email<input name="email" type="email" autoComplete="email" required /></label>
-    <label>Phone<input name="phone" type="tel" autoComplete="tel" /></label>
+    <label>Full name<input name="name" maxLength={200} autoComplete="name" required /></label>
+    <label>Email<input name="email" maxLength={320} type="email" autoComplete="email" required /></label>
+    <label>Phone (optional)<input name="phone" maxLength={100} type="tel" autoComplete="tel" /></label>
     {locationField(locations, selected)}
     <label className="form-wide">What can we help with?<select name="subject" required defaultValue=""><option value="" disabled>Select a subject</option>{subjects.map((subject) => <option key={subject}>{subject}</option>)}</select></label>
-    <label className="form-wide">Message<textarea name="message" rows={6} required /></label>
+    <label className="form-wide">Message<textarea name="message" maxLength={5000} rows={6} required /></label>
     <button className="button button-red" type="submit">{config.submitLabel || "Send message"} →</button>
-  </form>;
+  </SubmissionForm>;
 }
 
 function PrivateDiningForm({ locations, selected, config }: { locations: Location[]; selected: Location; config: FormConfig }) {
   const eventTypes = config.eventTypeOptions?.length ? config.eventTypeOptions : ["Birthday", "Wedding or rehearsal dinner", "Corporate event", "Family gathering", "Reception", "Other"];
-  return <form className="inquiry-form" action="/api/inquiry" method="post">
+  return <SubmissionForm className="inquiry-form" action="/api/inquiry">
     <input type="hidden" name="inquiryType" value="private-dining" />
-    <label>Full name<input name="name" autoComplete="name" required /></label>
-    <label>Email<input name="email" type="email" autoComplete="email" required /></label>
-    <label>Phone<input name="phone" type="tel" autoComplete="tel" required /></label>
+    <label>Full name<input name="name" maxLength={200} autoComplete="name" required /></label>
+    <label>Email<input name="email" maxLength={320} type="email" autoComplete="email" required /></label>
+    <label>Phone<input name="phone" maxLength={100} type="tel" autoComplete="tel" required /></label>
     {locationField(locations, selected)}
     <label>Preferred date<input name="eventDate" type="date" required /></label>
     <label>Estimated guest count<input name="partySize" type="number" min="1" max="500" required /></label>
     <label className="form-wide">Occasion<select name="eventType" required defaultValue=""><option value="" disabled>Select an occasion</option>{eventTypes.map((eventType) => <option key={eventType}>{eventType}</option>)}</select></label>
-    <label className="form-wide">Tell us about your event<textarea name="message" rows={6} placeholder="Timing, menu preferences, accessibility needs, and anything else that will help us plan." required /></label>
+    <label className="form-wide">Tell us about your event<textarea name="message" maxLength={5000} rows={6} placeholder="Timing, menu preferences, accessibility needs, and anything else that will help us plan." required /></label>
     <button className="button button-red" type="submit">{config.submitLabel || "Request event details"} →</button>
-  </form>;
+  </SubmissionForm>;
 }
 
 function FranchiseForm({ locations, selected, config }: { locations: Location[]; selected: Location; config: FormConfig }) {
   const experienceOptions = config.experienceOptions?.length ? config.experienceOptions : ["Restaurant owner or operator", "Multi-unit operator", "Hospitality management", "Business ownership outside hospitality", "New to ownership"];
   const investmentOptions = config.investmentRangeOptions?.length ? config.investmentRangeOptions : ["Under $500,000", "$500,000–$1 million", "$1–$2 million", "$2 million+"];
-  return <form className="inquiry-form" action="/api/inquiry" method="post">
+  return <SubmissionForm className="inquiry-form" action="/api/inquiry">
     <input type="hidden" name="inquiryType" value="franchise" />
-    <label>Full name<input name="name" autoComplete="name" required /></label>
-    <label>Email<input name="email" type="email" autoComplete="email" required /></label>
-    <label>Phone<input name="phone" type="tel" autoComplete="tel" required /></label>
+    <label>Full name<input name="name" maxLength={200} autoComplete="name" required /></label>
+    <label>Email<input name="email" maxLength={320} type="email" autoComplete="email" required /></label>
+    <label>Phone<input name="phone" maxLength={100} type="tel" autoComplete="tel" required /></label>
     {locationField(locations, selected, "Preferred Kitchen Master")}
-    <label>Target city and state<input name="targetMarket" required /></label>
+    <label>Target city and state<input name="targetMarket" maxLength={300} required /></label>
     <label>Hospitality experience<select name="experience" required defaultValue=""><option value="" disabled>Select one</option>{experienceOptions.map((option) => <option key={option}>{option}</option>)}</select></label>
     <label>Expected investment range<select name="investmentRange" required defaultValue=""><option value="" disabled>Select one</option>{investmentOptions.map((option) => <option key={option}>{option}</option>)}</select></label>
-    <label className="form-wide">Why Kitchen Master?<textarea name="message" rows={6} placeholder="Tell us about your market, operating background, and why you are interested in Kitchen Master." required /></label>
+    <label className="form-wide">Why Kitchen Master?<textarea name="message" maxLength={5000} rows={6} placeholder="Tell us about your market, operating background, and why you are interested in Kitchen Master." required /></label>
     <button className="button button-red" type="submit">{config.submitLabel || "Submit franchise inquiry"} →</button>
-  </form>;
+  </SubmissionForm>;
 }
 
 export async function generateMetadata({ params, searchParams }: { params:Promise<{slug:string}>; searchParams:Promise<{preview?:string;previewToken?:string;location?:string}> }): Promise<Metadata> {
@@ -277,7 +278,7 @@ export default async function CmsPage({ params, searchParams }: { params:Promise
     {isInquiryPage ? <section className="form-page-layout">
       <div className="form-page-copy">
         <p className="kicker">{page.heroEyebrow || page.title}{(slug === "contact" || slug === "private-dining") && ` · ${selected.name}`}</p>
-        <h1>{page.heroTitle || page.title}<br/><em>{page.heroAccent}</em></h1>
+        <h1 id="main-content" tabIndex={-1}>{page.heroTitle || page.title}<br/><em>{page.heroAccent}</em></h1>
         {page.heroDescription && <p className="form-page-description">{page.heroDescription}</p>}
         {(slug === "contact" || slug === "private-dining") && <aside className="page-location-card"><small>YOUR SELECTED RESTAURANT</small><h3>{selected.name}</h3><p>{selected.address}<br/>{selected.city}</p>{selected.phone && <a href={`tel:${selected.phone.replace(/[^\d+]/g, "")}`}>{selected.phone}</a>}{selected.hours && <p>{selected.hours}</p>}</aside>}
       </div>
@@ -290,7 +291,7 @@ export default async function CmsPage({ params, searchParams }: { params:Promise
     </section> : <>
       <section className="cms-page-hero">
         <p className="kicker">{page.heroEyebrow || page.title}</p>
-        <h1>{page.heroTitle || page.title}<br/><em>{page.heroAccent}</em></h1>
+        <h1 id="main-content" tabIndex={-1}>{page.heroTitle || page.title}<br/><em>{page.heroAccent}</em></h1>
         {page.heroDescription && <p>{page.heroDescription}</p>}
       </section>
       {isHappeningsPage ? <HappeningsCalendar locationName={selected.name} items={events.map((item) => ({

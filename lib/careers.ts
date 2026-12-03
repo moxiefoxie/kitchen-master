@@ -83,8 +83,8 @@ export async function getCareersLocation(slug: string, fresh = false, preview = 
   preview = preview && ((await draftMode()).isEnabled || validPreviewToken(token, process.env.STRAPI_PREVIEW_SECRET));
   const previewQuery = preview && process.env.STRAPI_PREVIEW_SECRET ? `?preview=1&previewSecret=${encodeURIComponent(process.env.STRAPI_PREVIEW_SECRET)}` : "";
   const response = await fetch(`${STRAPI_URL}/api/kitchen-master-content${previewQuery}`, fresh || preview
-    ? { cache: "no-store" }
-    : { next: { revalidate: 60 } });
+    ? { cache: "no-store", signal: AbortSignal.timeout(8000) }
+    : { next: { revalidate: 60 }, signal: AbortSignal.timeout(8000) });
 
   if (!response.ok) return null;
 

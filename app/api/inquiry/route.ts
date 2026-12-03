@@ -1,3 +1,5 @@
+import { field, validEmail, limitedBody, formSuccess, withFormErrors, validateEvent, FormError } from "@/lib/formSubmission";
+import { restaurantToday } from "@/app/reservationSchedule";
 import * as Sentry from "@sentry/nextjs";
 import { NextResponse } from "next/server";
 import { STRAPI_URL } from "@/lib/strapi";
@@ -30,32 +32,31 @@ const TYPE_FIELDS: Record<InquiryType, string[]> = {
   franchise: ["name", "email", "phone", "targetMarket", "experience", "investmentRange", "message"],
 };
 
-function text(form: FormData, field: string) {
-  const value = form.get(field);
-  return typeof value === "string" ? value.trim().slice(0, FIELD_LIMITS[field] ?? 500) : "";
-}
+function text(form: FormData, name: string) { return field(form, name, FIELD_LIMITS[name] ?? 200); }
 
 function email(value: unknown) {
   if (typeof value !== "string") return null;
   const normalized = value.trim();
-  return /^\S+@\S+\.\S+$/.test(normalized) ? normalized : null;
+  return validEmail(normalized) ? normalized : null;
 }
 
 async function getCmsContent(): Promise<CmsContent | null> {
-  const response = await fetch(`${STRAPI_URL}/api/kitchen-master-content`, { cache:"no-store" }).catch(() => null);
+  const response = await fetch(`${STRAPI_URL}/api/kitchen-master-content`, { cache:"no-store", signal: AbortSignal.timeout(8000) }).catch(() => null);
   if (!response?.ok) return null;
-  return await response.json() as CmsContent;
+  return await response.json().catch(() => null) as CmsContent | null;
 }
 
-export async function POST(request: Request) {
+export const POST = withFormErrors(async (request: Request) => {
+  let form: FormData;
+  try { form = await (await limitedBody(request, 32_000)).formData(); } catch (error) { if (error instanceof FormError) throw error; throw new FormError("Please check your form and try again."); }
+  if (field(form, "companyWebsite")) return formSuccess(request, "/pages/contact?submitted=1");
   const webhookUrl = process.env.INQUIRY_WEBHOOK_URL;
   if (!transactionalEmailConfigured() && !webhookUrl) {
-    return NextResponse.json({ error:"Website inquiries are not configured yet." }, { status:503 });
+    return NextResponse.json({ error:"We can’t receive inquiries right now. Please contact the restaurant directly." }, { status:503 });
   }
 
-  const form = await request.formData();
   const inquiryType = text(form, "inquiryType") as InquiryType;
-  if (!(inquiryType in TYPE_FIELDS)) {
+  if (!Object.hasOwn(TYPE_FIELDS, inquiryType)) {
     return NextResponse.json({ error:"Please choose a valid inquiry type." }, { status:400 });
   }
 
@@ -80,6 +81,7 @@ export async function POST(request: Request) {
 
   const requestedSlug = text(form, "location");
   const location = content.locations?.find((entry) => entry.slug === requestedSlug);
+  if (inquiryType === "private-dining") validateEvent(values.eventDate, values.partySize, restaurantToday(String(location?.name || requestedSlug)));
   let recipient: string | null = null;
   let locationName = "";
 
@@ -100,7 +102,7 @@ export async function POST(request: Request) {
   }
 
   if (!recipient) {
-    return NextResponse.json({ error:"This inquiry recipient is not configured in Strapi." }, { status:503 });
+    return NextResponse.json({ error:"This team is temporarily unavailable. Please contact the restaurant directly." }, { status:503 });
   }
 
   let delivered = false;
@@ -126,7 +128,7 @@ export async function POST(request: Request) {
     if (requestedSlug) outbound.set("location", requestedSlug);
     if (locationName) outbound.set("locationName", locationName);
     for (const [field, value] of Object.entries(values)) outbound.set(field, value);
-    const response = await fetch(webhookUrl, { method:"POST", body:outbound }).catch(() => null);
+    const response = await fetch(webhookUrl, { method:"POST", body:outbound, signal: AbortSignal.timeout(20_000) }).catch(() => null);
     delivered = response?.ok ?? false;
   }
 
@@ -137,5 +139,5 @@ export async function POST(request: Request) {
 
   const page = inquiryType === "private-dining" ? "private-dining" : inquiryType;
   const locationQuery = requestedSlug ? `&location=${encodeURIComponent(requestedSlug)}` : "";
-  return NextResponse.redirect(new URL(`/pages/${page}?submitted=1${locationQuery}`, request.url), 303);
-}
+  return formSuccess(request, `/pages/${page}?submitted=1${locationQuery}`);
+});

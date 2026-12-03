@@ -41,18 +41,18 @@ export default function SiteHeader({ location }: { location: HeaderLocation }) {
       .catch(() => setAnnouncement(null));
   }, [location.slug]);
 
-  return <><header className="site-header interior-header header-visible header-scrolled">
+  return <><header onKeyDown={event => { if (event.key === "Escape" && menuOpen) { setMenuOpen(false); document.getElementById("interior-menu-toggle")?.focus(); } }} className="site-header interior-header header-visible header-scrolled">
     <Link className="brand" href={home} aria-label="Kitchen Master home">
       <span className="brand-mark">KM</span>
       <span>KITCHEN MASTER</span>
     </Link>
-    <nav className={menuOpen ? "nav nav-open" : "nav"} aria-label="Main navigation">
-      <HeaderNav locationSlug={location.slug} hasReservations={Boolean(location.reservationUrl)} onNavigate={() => setMenuOpen(false)} />
+    <nav id="interior-navigation" className={menuOpen ? "nav nav-open" : "nav"} aria-label="Main navigation">
+      <HeaderNav orderUrl={location.orderUrl} locationSlug={location.slug} hasReservations={Boolean(location.reservationUrl)} onNavigate={() => setMenuOpen(false)} />
     </nav>
     <div className="header-actions interior-header-actions">
       <Link className="interior-location" href={`${home}#locations`}><span>Location</span><strong>{location.name}</strong></Link>
       {location.orderUrl && <a className="header-cta" href={location.orderUrl} target="_blank" rel="noreferrer">Order online</a>}
     </div>
-    <button className="menu-toggle" onClick={() => setMenuOpen((open) => !open)} aria-expanded={menuOpen} aria-label="Toggle menu">{menuOpen ? "×" : "☰"}</button>
+    <button id="interior-menu-toggle" aria-controls="interior-navigation" className="menu-toggle" onClick={() => setMenuOpen((open) => !open)} aria-expanded={menuOpen} aria-label={menuOpen ? "Close menu" : "Open menu"}>{menuOpen ? "×" : "☰"}</button>
   </header><AnnouncementBanner item={announcement} locationSlug={location.slug} /></>;
 }

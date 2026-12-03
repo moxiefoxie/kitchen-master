@@ -54,7 +54,7 @@ export default function HappeningsCalendar({ items, locationName }: { items: Cal
 
   return <section className="calendar-shell" aria-label={`Happenings calendar for Kitchen Master ${locationName}`}>
     <div className="calendar-toolbar">
-      <div><small>{locationName.toUpperCase()}</small><h2>{month.toLocaleDateString("en-US", { month:"long", year:"numeric" })}</h2></div>
+      <div><small>{locationName.toUpperCase()}</small><h2 aria-live="polite" aria-atomic="true">{month.toLocaleDateString("en-US", { month:"long", year:"numeric" })}</h2></div>
       <div className="calendar-controls">
         <button type="button" aria-label="Previous month" onClick={() => setMonth(new Date(year, monthIndex - 1, 1))}>←</button>
         <button type="button" onClick={() => { const current = new Date(); setMonth(new Date(current.getFullYear(), current.getMonth(), 1)); }}>Today</button>

@@ -1,3 +1,5 @@
+import Link from "next/link";
+import SkipLink from "./components/SkipLink";
 import type { Metadata } from "next";
 import "./globals.css";
 import { SITE_URL, pageMetadata } from "@/lib/seo";
@@ -13,5 +15,5 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en"><body>{children}</body></html>;
+  return <html lang="en"><body><SkipLink />{children}<footer className="site-privacy-footer" aria-label="Website information"><Link href="/">Kitchen Master</Link><Link href="/privacy">Privacy notice</Link><Link href="/pages/contact">Contact us</Link></footer></body></html>;
 }

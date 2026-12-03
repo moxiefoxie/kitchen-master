@@ -183,3 +183,48 @@ footer{background:#151311;color:white;padding:80px 6vw 25px}.footer-top{display:
 .coming-soon-page .hero{height:100svh;min-height:560px}
 
 .allergen-status{display:grid;gap:7px}.allergen-status>small{font-size:12px;line-height:1.5;color:#c9beb3}.menu-item-title>span{color:#e7a69a}
+
+/* Form feedback and keyboard access */
+:focus-visible{outline:3px solid #c38b40;outline-offset:4px}
+.submission-fields{display:grid;grid-template-columns:1fr 1fr;gap:19px 24px;grid-column:1/-1;min-width:0;margin:0;padding:0;border:0}
+.submission-fields:disabled{opacity:.65}
+.form-feedback{padding:16px;border:1px solid currentColor;font:16px/1.6 system-ui;color:#eee7df;scroll-margin-top:110px}
+.form-feedback.empty{display:none}
+.form-feedback[role=alert]{border-color:#efad9b;color:#ffd3c7}
+.form-note a,.signup-privacy a,.footer-signup-note a{text-decoration:underline;text-underline-offset:3px}
+.form-trap{position:absolute!important;left:-10000px!important;top:auto!important;width:1px!important;height:1px!important;overflow:hidden!important}
+.inquiry-form label,.form-page-layout .application-form label{font-size:12px;letter-spacing:.6px;line-height:1.5;color:#d0c9c1}
+.inquiry-form input,.inquiry-form select,.inquiry-form textarea,.application-form input,.application-form select,.application-form textarea{font-size:16px!important}
+[aria-invalid=true]{border-color:#efad9b!important}
+.signup-privacy{flex-basis:100%;font:14px/1.6 system-ui;color:#534c45}
+.footer-signup-note{font-size:14px!important;line-height:1.6!important}
+.nav-dropdown-trigger{border:0;padding:10px 0;background:transparent;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;cursor:pointer}
+.nav-dropdown>.nav-popover{visibility:visible;opacity:1;pointer-events:auto;transform:none}
+.nav-dropdown>.nav-popover[hidden]{display:none!important}
+.nav-dropdown-trigger[aria-expanded=true] span{transform:rotate(180deg)}
+.mobile-order-link{display:none!important}
+.accessible-modal{position:fixed;inset:0;margin:auto;padding:0;border:0;background:transparent;color:inherit;max-width:calc(100% - 32px);max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain}
+.accessible-modal::backdrop{background:rgba(13,11,9,.76);backdrop-filter:blur(8px)}
+.accessible-modal .campaign-popup{max-width:100%;min-height:0!important;overflow:visible!important}
+.accessible-modal .campaign-popup>div[aria-hidden=true]{display:none!important}
+.accessible-modal .campaign-popup small{font-size:12px!important;line-height:1.5}
+.location-gateway-modal{max-width:100%;max-height:100dvh;width:100%;height:100dvh;background:#171513}
+.location-gateway-modal .location-gateway{position:relative;inset:auto;min-height:100dvh;height:auto;overflow:visible}
+.gateway-close{position:absolute;z-index:2;right:20px;top:20px;padding:12px;border:1px solid #aaa;background:#171513;color:white;cursor:pointer}
+.reservation-times button:disabled,.party-picker button:disabled{opacity:.4;cursor:not-allowed}
+.resy-note{font-size:13px;line-height:1.6}
+.skip-link{position:fixed;top:10px;left:10px;z-index:5000;transform:translateY(-160%);padding:12px 18px;background:white;color:#171513;font:16px system-ui}
+.skip-link:focus{transform:none}
+.privacy-page{max-width:900px;margin:auto;padding:60px 24px;color:#eee7df;line-height:1.8}
+.privacy-page h1{font-size:clamp(42px,6vw,68px);line-height:1.15}.privacy-page h2{margin-top:32px;font-size:28px}.privacy-page a{text-decoration:underline}.privacy-page p{font-size:17px}
+.site-privacy-footer{padding:28px 5vw;font:14px/1.6 system-ui;background:#171513;color:#ddd7d0}.site-privacy-footer a{text-decoration:underline;margin-right:24px}
+@media(max-width:900px){.mobile-order-link{display:block!important;padding:15px!important;background:#882020;color:white!important}.nav.nav-open{max-height:calc(100dvh - 80px);overflow-y:auto}.nav-popover a{font-size:12px;min-height:44px}.nav-dropdown-trigger{min-height:44px}}
+@media(max-width:620px){.submission-fields{grid-template-columns:1fr}.accessible-modal .campaign-popup{padding:66px 24px 30px!important}.accessible-modal .campaign-popup h2{font-size:44px!important}.accessible-modal .campaign-popup .button{min-width:0!important}.gateway-close{position:relative;right:auto;top:auto;margin-bottom:20px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}.launch-reveal{display:none!important}}
+.submission-fields>.form-wide,.inquiry-form>.form-wide,.application-form>.form-wide{grid-column:1/-1}
+.submission-fields>label{align-content:start}.submission-fields select{align-self:start}
+.button-red{color:#fff}
+.accessible-modal .campaign-popup::after{display:none}
+.location-cards button,.location-cards a{min-height:44px;display:inline-flex;align-items:center}
+.location-card-actions button,.location-card-actions a{min-height:44px;display:inline-flex;align-items:center;font-size:12px!important}
+.location-card-hours{color:#b9b1a8!important}
