@@ -9,7 +9,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "node --test tests/*.test.mjs",
+    "test": "node scripts/unit.mjs",
     "lint": "eslint . --ignore-pattern dist --ignore-pattern .next --max-warnings=0",
     "email:campaign:draft": "node --env-file=.env.local scripts/create-insiders-broadcast.mjs",
     "menu:sync": "node scripts/sync-menu-fallback.mjs",

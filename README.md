@@ -27,7 +27,7 @@ npm run build
 npm run test:smoke
 ```
 
-Website smoke tests boot a real Next server with a loopback CMS/mail sink, test all
+Unit tests run with a minimal environment so hosting credentials, mail settings and proxy flags cannot affect mock requests. Website smoke tests boot a real Next server with a loopback CMS/mail sink, test all
 five form paths, failure cases and real 60-second cache expiry, and send no mail.
 CMS smoke tests boot an empty temporary SQLite database with generated secrets,
 inactive mail, public/preview/authorization checks, concurrent rate-limit checks,
