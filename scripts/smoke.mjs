@@ -40,6 +40,8 @@ try {
  const missing=await get('/this-page-does-not-exist');assert.equal(missing.status,404);assert.match(await missing.text(),/to the table/);
  assert.equal((await get('/api/cms?preview=1')).status,401);
  assert.equal((await get('/api/preview?secret=wrong&path=/')).status,401);
+ assert.equal((await submit('/api/insiders/unsubscribe',{token:'invalid'})).status,400);
+ assert.equal((await submit('/api/insiders/unsubscribe',{token:'x'.repeat(3000)})).status,413);
  const first=await get('/api/cms');assert.equal(first.status,200);assert.match(first.headers.get('cache-control'),/max-age=60/);const readCount=contentReads;
  for(let n=0;n<3;n++)assert.equal((await get('/api/cms')).status,200);
  assert.equal(contentReads,readCount,'published requests must reuse Next Data Cache');
