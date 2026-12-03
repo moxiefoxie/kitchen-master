@@ -54,5 +54,28 @@
     "owner monitoring alerts",
     "custom-domain cutover"
   ],
-  "websiteBuildIsolationPullRequest": "https://github.com/moxiefoxie/kitchen-master/pull/3"
+  "websiteBuildIsolationPullRequest": "https://github.com/moxiefoxie/kitchen-master/pull/3",
+  "regressionReview": {
+    "date": "2026-12-03",
+    "publicRouteVariants": 40,
+    "renderedImageUrls": 28,
+    "routeOrImageFailures": 0,
+    "fixes": [
+      "Inquiry restaurant details, navigation and form recipient stay synchronized without losing typed entries",
+      "Footer Contact us retains the selected restaurant",
+      "Homepage selection updates the URL and survives reload",
+      "Navigation back to the main homepage resets intro and chooser state"
+    ],
+    "browserChecks": [
+      "Desktop/tablet/mobile navigation",
+      "Food and drink category tabs and allergen filters",
+      "Reservation party-size controls and restaurant-local provider links",
+      "Contact, private dining, franchise and career layouts",
+      "Calendar month controls and coming-soon redirects"
+    ],
+    "unchanged": [
+      "Menu and specials content",
+      "Owner email/DNS/billing setup"
+    ]
+  }
 }

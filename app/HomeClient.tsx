@@ -250,6 +250,13 @@ export default function HomeClient({ initialLocation, playIntro, initialMenus }:
   const [introPlaying, setIntroPlaying] = useState(playIntro);
   const [introReady, setIntroReady] = useState(false);
   const introImagesLoaded = useRef(new Set<string>());
+  useEffect(() => {
+    if (!locationChosen) return;
+    const url = new URL(window.location.href);
+    if (url.searchParams.get('location') === selectedId) return;
+    url.searchParams.set('location', selectedId);
+    window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+  }, [locationChosen, selectedId]);
   const [excludedAllergens, setExcludedAllergens] = useState<string[]>([]);
   const [cmsError, setCmsError] = useState("");
   const [requestedMenuCategory, setActiveMenuCategory] = useState((initialMenus?.food ?? MENU_CATEGORIES).find(c => contentAppliesToLocation(c.restaurantScope, c.locationSlugs, initialLocation || "suwanee"))?.name ?? "");

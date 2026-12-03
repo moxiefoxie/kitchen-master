@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import AnnouncementBanner, { type AnnouncementHappening } from "./AnnouncementBanner";
 import HeaderNav from "./HeaderNav";
+import { useInquiryRestaurant } from "./InquiryRestaurant";
 import { contentAppliesToLocation } from "../restaurantScope";
 
 type HeaderLocation = {
@@ -13,7 +14,8 @@ type HeaderLocation = {
   reservationUrl?: string;
 };
 
-export default function SiteHeader({ location }: { location: HeaderLocation }) {
+export default function SiteHeader({ location: initialLocation }: { location: HeaderLocation }) {
+  const location = useInquiryRestaurant()?.selected ?? initialLocation;
   const [menuOpen, setMenuOpen] = useState(false);
   const [announcement, setAnnouncement] = useState<AnnouncementHappening | null>(null);
   const home = `/?location=${encodeURIComponent(location.slug)}`;
