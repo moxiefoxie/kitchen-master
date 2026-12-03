@@ -249,6 +249,7 @@ export default function HomeClient({ initialLocation, playIntro, initialMenus }:
   const [locationChosen, setLocationChosen] = useState(Boolean(initialLocation));
   const [introPlaying, setIntroPlaying] = useState(playIntro);
   const [introReady, setIntroReady] = useState(false);
+  const introImagesLoaded = useRef(new Set<string>());
   const [excludedAllergens, setExcludedAllergens] = useState<string[]>([]);
   const [cmsError, setCmsError] = useState("");
   const [requestedMenuCategory, setActiveMenuCategory] = useState((initialMenus?.food ?? MENU_CATEGORIES).find(c => contentAppliesToLocation(c.restaurantScope, c.locationSlugs, initialLocation || "suwanee"))?.name ?? "");
@@ -321,17 +322,18 @@ export default function HomeClient({ initialLocation, playIntro, initialMenus }:
   }, [playIntro, introReady]);
 
   useEffect(() => {
-    if (!playIntro) return;
-    let cancelled = false;
-    Promise.all(["chopstick-rear.png", "dumpling-cutout.png", "chopstick-front.png"].map((file) => {
-      const image = new Image();
-      image.src = `/images/${file}`;
-      return image.decode();
-    })).then(() => { if (!cancelled) setIntroReady(true); })
-      .catch(() => { if (!cancelled) setIntroPlaying(false); });
-    const timeout = window.setTimeout(() => { if (!cancelled) setIntroPlaying(false); }, 12000);
-    return () => { cancelled = true; window.clearTimeout(timeout); };
-  }, [playIntro]);
+    if (!playIntro || introReady) return;
+    // Reduced-motion visitors enter immediately; failed/slow assets must not trap anyone.
+    const timeout = window.setTimeout(() => setIntroPlaying(false),
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 12000);
+    return () => window.clearTimeout(timeout);
+  }, [playIntro, introReady]);
+
+  function introImageLoaded(name: string) {
+    // Next's onLoad runs after the actual optimized image has decoded.
+    introImagesLoaded.current.add(name);
+    if (introImagesLoaded.current.size === 3) setIntroReady(true);
+  }
 
   useEffect(() => {
     if (!locationChosen || introPlaying || comingSoon) return;
@@ -559,17 +561,17 @@ export default function HomeClient({ initialLocation, playIntro, initialMenus }:
       {cmsError && <p className="cms-preview-error" role="alert">{cmsError}</p>}
       {introPlaying && <section className={`launch-reveal${introReady ? " launch-ready" : ""}`} aria-label="Kitchen Master is loading">
         <div className="pickup-group"><div className="pickup-art">
-          <ContentImage width={1254} height={1254} sizes="430px" loading="eager" className="launch-chopstick launch-chopstick-rear" src="/images/chopstick-rear.png" alt="" />
-          <ContentImage width={1536} height={1024} sizes="270px" loading="eager" className="launch-dumpling" src="/images/dumpling-cutout.png" alt="" />
-          <ContentImage width={1254} height={1254} sizes="430px" loading="eager" className="launch-chopstick launch-chopstick-front" src="/images/chopstick-front.png" alt="" />
+          <ContentImage width={1254} height={1254} sizes="430px" loading="eager" onLoad={() => introImageLoaded("rear")} onError={() => setIntroPlaying(false)} className="launch-chopstick launch-chopstick-rear" src="/images/chopstick-rear.png" alt="" />
+          <ContentImage width={1536} height={1024} sizes="270px" loading="eager" onLoad={() => introImageLoaded("dumpling")} onError={() => setIntroPlaying(false)} className="launch-dumpling" src="/images/dumpling-cutout.png" alt="" />
+          <ContentImage width={1254} height={1254} sizes="430px" loading="eager" onLoad={() => introImageLoaded("front")} onError={() => setIntroPlaying(false)} className="launch-chopstick launch-chopstick-front" src="/images/chopstick-front.png" alt="" />
           <div className="launch-steam" aria-hidden="true"><span /><span /><span /></div>
         </div>
         </div><p>Kitchen Master</p>
       </section>}
-      {!locationChosen && (
+      {!locationChosen && !introPlaying && (
         <Modal className="location-gateway-modal" labelId="location-gateway-title" onClose={() => setLocationChosen(true)} fallbackFocusId="top">
         <section className="location-gateway" aria-labelledby="location-gateway-title">
-          <button className="gateway-close" onClick={() => setLocationChosen(true)} aria-label={`Continue to ${selectedLocation.name}`}>Continue to {selectedLocation.name} ×</button>
+          <button className="gateway-close" onClick={() => setLocationChosen(true)} aria-label={`Close location chooser and continue to ${selectedLocation.name}`}><span aria-hidden="true">×</span></button>
           <div className="gateway-dumpling gateway-logo-final" aria-hidden="true"><ContentImage src="/images/logo-transparent-v2.png" alt="" width={1536} height={1024} sizes="(max-width: 700px) 50vw, 330px" /></div>
           <div className="gateway-brand"><span className="brand-mark">KM</span><span>KITCHEN MASTER</span></div>
           <div className="gateway-copy">

@@ -210,7 +210,8 @@ footer{background:#151311;color:white;padding:80px 6vw 25px}.footer-top{display:
 .accessible-modal .campaign-popup small{font-size:12px!important;line-height:1.5}
 .location-gateway-modal{max-width:100%;max-height:100dvh;width:100%;height:100dvh;background:#171513}
 .location-gateway-modal .location-gateway{position:relative;inset:auto;min-height:100dvh;height:auto;overflow:visible}
-.gateway-close{position:absolute;z-index:2;right:20px;top:20px;padding:12px;border:1px solid #aaa;background:#171513;color:white;cursor:pointer}
+.location-gateway>.gateway-close{position:absolute;z-index:2;right:20px;top:20px;width:44px;height:44px;display:grid;place-items:center;padding:0;border:1px solid #aaa;background:#171513;color:white;font:28px/1 system-ui;cursor:pointer}
+.location-gateway-modal .gateway-logo-final{animation:none}
 .reservation-times button:disabled,.party-picker button:disabled{opacity:.4;cursor:not-allowed}
 .resy-note{font-size:13px;line-height:1.6}
 .skip-link{position:fixed;top:10px;left:10px;z-index:5000;transform:translateY(-160%);padding:12px 18px;background:white;color:#171513;font:16px system-ui}
@@ -219,7 +220,7 @@ footer{background:#151311;color:white;padding:80px 6vw 25px}.footer-top{display:
 .privacy-page h1{font-size:clamp(42px,6vw,68px);line-height:1.15}.privacy-page h2{margin-top:32px;font-size:28px}.privacy-page a{text-decoration:underline}.privacy-page p{font-size:17px}
 .site-privacy-footer{padding:28px 5vw;font:14px/1.6 system-ui;background:#171513;color:#ddd7d0}.site-privacy-footer a{text-decoration:underline;margin-right:24px}
 @media(max-width:900px){.mobile-order-link{display:block!important;padding:15px!important;background:#882020;color:white!important}.nav.nav-open{max-height:calc(100dvh - 80px);overflow-y:auto}.nav-popover a{font-size:12px;min-height:44px}.nav-dropdown-trigger{min-height:44px}}
-@media(max-width:620px){.submission-fields{grid-template-columns:1fr}.accessible-modal .campaign-popup{padding:66px 24px 30px!important}.accessible-modal .campaign-popup h2{font-size:44px!important}.accessible-modal .campaign-popup .button{min-width:0!important}.gateway-close{position:relative;right:auto;top:auto;margin-bottom:20px}}
+@media(max-width:620px){.submission-fields{grid-template-columns:1fr}.accessible-modal .campaign-popup{padding:66px 24px 30px!important}.accessible-modal .campaign-popup h2{font-size:44px!important}.accessible-modal .campaign-popup .button{min-width:0!important}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}.launch-reveal{display:none!important}}
 .submission-fields>.form-wide,.inquiry-form>.form-wide,.application-form>.form-wide{grid-column:1/-1}
 .submission-fields>label{align-content:start}.submission-fields select{align-self:start}
