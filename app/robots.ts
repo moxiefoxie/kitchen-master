@@ -1,3 +1,5 @@
 import type { MetadataRoute } from "next";
-const siteUrl=process.env.NEXT_PUBLIC_SITE_URL??"https://kitchen-master-two.vercel.app";
-export default function robots():MetadataRoute.Robots{return {rules:{userAgent:"*",allow:"/",disallow:["/api/"]},sitemap:`${siteUrl}/sitemap.xml`};}
+import { SITE_URL, isPreviewDeployment } from "@/lib/seo";
+export default function robots(): MetadataRoute.Robots {
+  return { rules: { userAgent: "*", ...(isPreviewDeployment ? { disallow: "/" } : { allow: "/", disallow: ["/api/"] }) }, sitemap: `${SITE_URL}/sitemap.xml` };
+}

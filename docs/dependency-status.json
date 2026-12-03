@@ -1,0 +1,114 @@
+{
+  "checkedAt": "2026-12-03",
+  "website": {
+    "vulnerabilities": 0,
+    "scope": "full npm audit including development dependencies"
+  },
+  "cms": {
+    "vulnerabilities": {
+      "info": 0,
+      "low": 0,
+      "moderate": 7,
+      "high": 13,
+      "critical": 0,
+      "total": 20
+    },
+    "upstreamRootCauses": [
+      {
+        "package": "react-router",
+        "installedLine": "6.30.6",
+        "advisories": [
+          {
+            "source": 1124268,
+            "name": "react-router",
+            "dependency": "react-router",
+            "title": "React Router: Open redirect via backslash in <Link> and useNavigate (CVE-2025-68470 bypass)",
+            "url": "https://github.com/advisories/GHSA-wrjc-x8rr-h8h6",
+            "severity": "moderate",
+            "cwe": [
+              "CWE-601"
+            ],
+            "cvss": {
+              "score": 0,
+              "vectorString": null
+            },
+            "range": ">=6.0.0 <7.18.0"
+          },
+          {
+            "source": 1124272,
+            "name": "react-router",
+            "dependency": "react-router",
+            "title": "React Router: Arbitrary Constructor Injection via deserializeErrors() in React Router SSR Hydration",
+            "url": "https://github.com/advisories/GHSA-337j-9hxr-rhxg",
+            "severity": "moderate",
+            "cwe": [
+              "CWE-470"
+            ],
+            "cvss": {
+              "score": 6.1,
+              "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N"
+            },
+            "range": ">=6.4.0 <7.18.0"
+          },
+          {
+            "source": 1251023,
+            "name": "react-router",
+            "dependency": "react-router",
+            "title": "React Router: Open redirect via tab character in redirect() paths \u2014 bypass of the CVE-2026-53669 / CVE-2026-40181 normalization",
+            "url": "https://github.com/advisories/GHSA-7m2v-44vx-v55w",
+            "severity": "moderate",
+            "cwe": [
+              "CWE-601"
+            ],
+            "cvss": {
+              "score": 0,
+              "vectorString": null
+            },
+            "range": ">=6.4.0 <7.18.3"
+          },
+          {
+            "source": 1251043,
+            "name": "react-router",
+            "dependency": "react-router",
+            "title": "React Router: Polynomial-time ReDoS in matchPath and matchRoutes trailing-slash handling",
+            "url": "https://github.com/advisories/GHSA-x8j4-g9rr-8j87",
+            "severity": "high",
+            "cwe": [
+              "CWE-400",
+              "CWE-1333"
+            ],
+            "cvss": {
+              "score": 0,
+              "vectorString": null
+            },
+            "range": ">=6.0.0 <7.18.3"
+          }
+        ]
+      },
+      {
+        "package": "zod",
+        "installedLine": "3.25.x via koa-session/koa-body",
+        "advisories": [
+          {
+            "source": 1243066,
+            "name": "zod",
+            "dependency": "zod",
+            "title": "Zod can exhaust memory while validating oversized constrained collections",
+            "url": "https://github.com/advisories/GHSA-mrhx-c7xc-m3w5",
+            "severity": "high",
+            "cwe": [
+              "CWE-770"
+            ],
+            "cvss": {
+              "score": 7.5,
+              "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
+            },
+            "range": "<4.6.6"
+          }
+        ]
+      }
+    ],
+    "decision": "Do not force React Router 7 or Zod 4 into Strapi packages that require incompatible major APIs. Track supported vendor fixes; limit admin access and review exposed parsing paths. Residual advisories remain open, not suppressed.",
+    "overrides": "Scoped HTTP adapter, glob/minimatch, tar and ws fixes validated by CMS build, boot and archive roundtrip."
+  }
+}

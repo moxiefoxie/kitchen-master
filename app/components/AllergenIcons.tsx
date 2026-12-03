@@ -39,15 +39,15 @@ function Icon({ slug }: { slug: string }) {
   }
 }
 
-function AllergenIcon({ allergen }: { allergen: MenuAllergen }) {
-  return <span className="allergen-icon" role="img" aria-label={`Contains ${allergen.name}`}><Icon slug={allergen.slug} /></span>;
+function AllergenIcon({ allergen, reviewed = false }: { allergen: MenuAllergen; reviewed?: boolean }) {
+  return <span className="allergen-icon" role="img" title={`${reviewed ? "Contains" : "Allergen tag:"} ${allergen.name}`} aria-label={`${reviewed ? "Contains" : "Allergen tag:"} ${allergen.name}`}><Icon slug={allergen.slug} /></span>;
 }
 
-export default function AllergenIcons({ allergens }: { allergens?: MenuAllergen[] }) {
-  if (!allergens?.length) return null;
-
-  return <div className="allergen-icons" aria-label="Major allergens">
-    {allergens.map((allergen) => <AllergenIcon allergen={allergen} key={allergen.slug} />)}
+export default function AllergenIcons({ allergens, reviewed = false }: { allergens?: MenuAllergen[]; reviewed?: boolean }) {
+  return <div className="allergen-status">
+    {Boolean(allergens?.length) && <div className="allergen-icons" aria-label={reviewed ? "Kitchen-reviewed allergen tags" : "Allergen tags"}>
+      {allergens?.map(allergen => <AllergenIcon allergen={allergen} reviewed={reviewed} key={allergen.slug} />)}
+    </div>}
   </div>;
 }
 

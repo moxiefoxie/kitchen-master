@@ -1,4 +1,5 @@
 "use client";
+import * as Sentry from "@sentry/nextjs";
 
 import { useEffect, useMemo, useState } from "react";
 import { DRINK_CATEGORIES, HAPPY_HOUR_CATEGORIES, MENU_CATEGORIES } from "./menuData";
@@ -6,6 +7,8 @@ import AnnouncementBanner, { type AnnouncementHappening } from "./components/Ann
 import AllergenIcons, { AllergenLegend } from "./components/AllergenIcons";
 import AllergenFilter from "./components/AllergenFilter";
 import { matchesAllergenFilter } from "./menuFilters";
+import { normalizeMenuCatalog, type MenuCatalog } from "../lib/menuCatalog";
+import menuSnapshot from "./menuSnapshot.json";
 import HeaderNav from "./components/HeaderNav";
 import ResyEmbed from "./components/ResyEmbed";
 import { contentAppliesToLocation } from "./restaurantScope";
@@ -54,7 +57,7 @@ const DEFAULT_HOME: HomePageContent = {
   menuCard1Eyebrow:"The signature",menuCard1Title:"Soup Dumplings",menuCard1ImageUrl:"/images/soup-dumplings.png",menuCard2Eyebrow:"From the wok",menuCard2Title:"Modern Plates",menuCard2ImageUrl:"/images/lamb-chop.png",menuCard3Eyebrow:"Made to share",menuCard3Title:"Small Plates",menuCard3ImageUrl:"/images/szechuan-wonton.png",
   foodMenuTitle:"The full menu.",foodMenuDescription:"Handcrafted daily. Menu availability and pricing may change. Please tell your server about any allergies before ordering.",foodMenuDisclaimer:"V · Vegetarian|Raw · May be served raw or undercooked|Parties of six or more are subject to 20% gratuity",
   drinkEyebrow:"From the bar",drinkTitle:"Pour something",drinkAccent:"memorable.",drinkDescription:"House cocktails inspired by Asian flavors, a considered wine and sake list, and thoughtful zero-proof drinks.",drinkDisclaimer:"Must be 21+ with valid identification|Selections and vintages may change|Please enjoy responsibly",
-  happyHourEyebrow:"A little earlier",happyHourTitle:"Happy hour.",happyHourAccent:"Well spent.",happyHourDescription:"Monday–Friday · 3–5 PM. A short list of favorite bites and pours for {{location}}.",happyHourDisclaimer:"Dine-in only|Happy hour menu and hours are set by location|Must be 21+ for alcoholic beverages",
+  happyHourEyebrow:"A little earlier",happyHourTitle:"Happy hour.",happyHourAccent:"Well spent.",happyHourDescription:"Ask your restaurant about current happy-hour availability.",happyHourDisclaimer:"Dine-in only|Happy hour menu and hours are set by location|Must be 21+ for alcoholic beverages",
   featureEyebrow:"Dinner, done differently",featureTitle:"A table worth",featureAccent:"gathering around.",featureBody:"From a quick dinner to a long celebration, every meal is made to be shared.",featureImageUrl:"/images/spread.jpg",
   privateDiningEyebrow:"Private dining",privateDiningTitle:"Your occasion.",privateDiningAccent:"Our craft.",privateDiningBody:"Host an intimate dinner or a full celebration in a space designed for memorable meals. Our team will help shape the room and menu around your event.",privateDiningImageUrl:"/images/private-room.png",privateDiningCaption:"Private rooms · Custom menus · Personal service",
   socialEyebrow:"From our guests",socialTitle:"Loved locally.",socialAccent:"Shared often.",socialBody:"See what guests are saying about Kitchen Master {{location}}, then follow along for new dishes and behind-the-scenes moments.",
@@ -228,26 +231,26 @@ function distanceInMiles(lat1: number, lon1: number, lat2: number, lon2: number)
   return radius * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-export default function HomeClient({ initialLocation, playIntro }: { initialLocation?: string; playIntro: boolean }) {
+export default function HomeClient({ initialLocation, playIntro, initialMenus }: { initialLocation?: string; playIntro: boolean; initialMenus?: MenuCatalog }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [locationState, setLocationState] = useState<"idle" | "loading" | "found" | "denied">("idle");
   const [miles, setMiles] = useState<number | null>(null);
   const [selectedId, setSelectedId] = useState(initialLocation || "suwanee");
   const [locations, setLocations] = useState<RestaurantLocation[]>(DEFAULT_LOCATIONS);
   const [siteSettings, setSiteSettings] = useState(DEFAULT_SITE_SETTINGS);
-  const [baseHomePage, setHomePage] = useState<HomePageContent>(DEFAULT_HOME);
+  const [baseHomePage, setHomePage] = useState<HomePageContent>({ ...DEFAULT_HOME, happyHourDescription: (menuSnapshot.happyHourCopy as Record<string, { description: string }>)[initialLocation || "suwanee"]?.description || "Ask your restaurant about current happy-hour availability." });
   const [homepageSections, setHomepageSections] = useState<HomepageSection[]>([]);
-  const [foodCategories, setFoodCategories] = useState(MENU_CATEGORIES);
-  const [drinkCategories, setDrinkCategories] = useState(DRINK_CATEGORIES);
+  const [foodCategories, setFoodCategories] = useState(initialMenus?.food ?? MENU_CATEGORIES);
+  const [drinkCategories, setDrinkCategories] = useState(initialMenus?.drink ?? DRINK_CATEGORIES);
   const [locationChosen, setLocationChosen] = useState(Boolean(initialLocation));
   const [introPlaying, setIntroPlaying] = useState(playIntro);
   const [introReady, setIntroReady] = useState(false);
   const [excludedAllergens, setExcludedAllergens] = useState<string[]>([]);
   const [cmsError, setCmsError] = useState("");
-  const [activeMenuCategory, setActiveMenuCategory] = useState(MENU_CATEGORIES[0].name);
-  const [activeDrinkCategory, setActiveDrinkCategory] = useState(DRINK_CATEGORIES[0].name);
-  const [happyHourCategories, setHappyHourCategories] = useState(HAPPY_HOUR_CATEGORIES);
-  const [activeHappyHourCategory, setActiveHappyHourCategory] = useState(HAPPY_HOUR_CATEGORIES[0].name);
+  const [requestedMenuCategory, setActiveMenuCategory] = useState((initialMenus?.food ?? MENU_CATEGORIES).find(c => contentAppliesToLocation(c.restaurantScope, c.locationSlugs, initialLocation || "suwanee"))?.name ?? "");
+  const [requestedDrinkCategory, setActiveDrinkCategory] = useState((initialMenus?.drink ?? DRINK_CATEGORIES).find(c => contentAppliesToLocation(c.restaurantScope, c.locationSlugs, initialLocation || "suwanee"))?.name ?? "");
+  const [happyHourCategories, setHappyHourCategories] = useState(initialMenus?.happyHour ?? HAPPY_HOUR_CATEGORIES);
+  const [requestedHappyHourCategory, setActiveHappyHourCategory] = useState((initialMenus?.happyHour ?? HAPPY_HOUR_CATEGORIES).find(c => contentAppliesToLocation(c.restaurantScope, c.locationSlugs, initialLocation || "suwanee"))?.name ?? "");
   const [popupOpen, setPopupOpen] = useState(false);
   const [insiderEmail, setInsiderEmail] = useState("");
   const [insiderStatus, setInsiderStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
@@ -257,7 +260,7 @@ export default function HomeClient({ initialLocation, playIntro }: { initialLoca
   const [happenings, setHappenings] = useState<Happening[]>([]);
   const selectedLocation = locations.find((location) => location.id === selectedId) ?? locations[0];
   const comingSoon = selectedLocation.status === "coming-soon";
-  const homePage = useMemo(() => resolveHomepageSections(baseHomePage, homepageSections, selectedId), [baseHomePage, homepageSections, selectedId]);
+  const homePage = useMemo(() => resolveHomepageSections(homepageSections.length ? baseHomePage : { ...baseHomePage, happyHourDescription: (menuSnapshot.happyHourCopy as Record<string, { description: string }>)[selectedId]?.description || "Ask your restaurant about current happy-hour availability." }, homepageSections, selectedId), [baseHomePage, homepageSections, selectedId]);
   const locationStates = Array.from(new Set(locations.map((location) => location.state)));
   const socialFallback = LOCATION_SOCIAL[selectedLocation.id] ?? LOCATION_SOCIAL.suwanee;
   const instagramHandle = selectedLocation.instagramUrl ? `@${selectedLocation.instagramUrl.replace(/\/$/, "").split("/").pop()}` : socialFallback.handle;
@@ -268,7 +271,12 @@ export default function HomeClient({ initialLocation, playIntro }: { initialLoca
     count: selectedLocation.googleReviewCount ?? socialFallback.count,
     reviews: selectedLocation.reviews?.length ? selectedLocation.reviews : socialFallback.reviews,
   };
-  const now = Date.now();
+  const [now, setNow] = useState(0);
+  useEffect(() => {
+    const start = window.setTimeout(() => setNow(Date.now()), 0);
+    const timer = window.setInterval(() => setNow(Date.now()), 60000);
+    return () => { window.clearTimeout(start); window.clearInterval(timer); };
+  }, []);
   const activeCampaign = campaigns
     .filter((campaign) => campaign.enabled)
     .filter((campaign) => !campaign.startsAt || new Date(campaign.startsAt).getTime() <= now)
@@ -289,6 +297,10 @@ export default function HomeClient({ initialLocation, playIntro }: { initialLoca
   const availableFoodCategories = categoriesForLocation(foodCategories);
   const availableDrinkCategories = categoriesForLocation(drinkCategories);
   const availableHappyHourCategories = categoriesForLocation(happyHourCategories);
+  const activeMenuCategory = availableFoodCategories.some(c => c.name === requestedMenuCategory) ? requestedMenuCategory : availableFoodCategories[0]?.name;
+  const activeDrinkCategory = availableDrinkCategories.some(c => c.name === requestedDrinkCategory) ? requestedDrinkCategory : availableDrinkCategories[0]?.name;
+  const activeHappyHourCategory = availableHappyHourCategories.some(c => c.name === requestedHappyHourCategory) ? requestedHappyHourCategory : availableHappyHourCategories[0]?.name;
+
   const menuCards = [
     { title:homePage.menuCard1Title,eyebrow:homePage.menuCard1Eyebrow,image:homePage.menuCard1ImageUrl },
     { title:homePage.menuCard2Title,eyebrow:homePage.menuCard2Eyebrow,image:homePage.menuCard2ImageUrl },
@@ -322,7 +334,7 @@ export default function HomeClient({ initialLocation, playIntro }: { initialLoca
     if (window.sessionStorage.getItem(dismissalKey)) return;
     const timer = window.setTimeout(() => setPopupOpen(true), activeCampaign.delayMs ?? 1200);
     return () => window.clearTimeout(timer);
-  }, [locationChosen, introPlaying, selectedId, comingSoon, activeCampaign?.dismissalKey]);
+  }, [locationChosen, introPlaying, selectedId, comingSoon, activeCampaign]);
 
   useEffect(() => {
     let stopTimer: number | undefined;
@@ -359,20 +371,9 @@ export default function HomeClient({ initialLocation, playIntro }: { initialLoca
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ email: insiderEmail, preferredLocation: selectedLocation.id }),
     }).catch(() => null);
+    if (!response?.ok) Sentry.captureException(new Error("Insiders signup failed"), { tags: { area: "insiders" } });
     setInsiderStatus(response?.ok ? "success" : "error");
   }
-
-  useEffect(() => {
-    if (availableFoodCategories.length && !availableFoodCategories.some((category) => category.name === activeMenuCategory)) {
-      setActiveMenuCategory(availableFoodCategories[0].name);
-    }
-    if (availableDrinkCategories.length && !availableDrinkCategories.some((category) => category.name === activeDrinkCategory)) {
-      setActiveDrinkCategory(availableDrinkCategories[0].name);
-    }
-    if (availableHappyHourCategories.length && !availableHappyHourCategories.some((category) => category.name === activeHappyHourCategory)) {
-      setActiveHappyHourCategory(availableHappyHourCategories[0].name);
-    }
-  }, [selectedId, foodCategories, drinkCategories, happyHourCategories]);
 
   useEffect(() => {
     const preview = new URLSearchParams(window.location.search).get("preview") === "1";
@@ -431,8 +432,8 @@ export default function HomeClient({ initialLocation, playIntro }: { initialLoca
         if (Array.isArray(payload.pages)) {
           const homePages = (payload.pages as Array<{ pageType?: string; slug?: string; restaurantScope?: string; locations?: Array<{slug:string}>; location?: {slug:string} }>).filter((page) => page.pageType === "home" || page.slug === "home");
           const applicable = homePages.filter((page) => contentAppliesToLocation(page.restaurantScope, page.locations?.length ? page.locations.map((location) => location.slug) : page.location ? [page.location.slug] : [], selectedId));
-          const cmsHome = (applicable.find((page) => page.locations?.length || page.location || (page.restaurantScope && page.restaurantScope !== "all")) ?? applicable[0]) as Record<string, any> | undefined;
-          setHomePage(DEFAULT_HOME);
+          const cmsHome = (applicable.find((page) => page.locations?.length || page.location || (page.restaurantScope && page.restaurantScope !== "all")) ?? applicable[0]) as Record<string, unknown> | undefined;
+          setHomePage({ ...DEFAULT_HOME, happyHourDescription: (menuSnapshot.happyHourCopy as Record<string, { description: string }>)[selectedId]?.description || "Ask your restaurant about current happy-hour availability." });
           if (cmsHome) {
             setSiteSettings((current) => ({
               ...current,
@@ -454,7 +455,7 @@ export default function HomeClient({ initialLocation, playIntro }: { initialLoca
               menuCard3Eyebrow:text("menuCard3Eyebrow"),menuCard3Title:text("menuCard3Title"),menuCard3ImageUrl:media("menuCard3Image",DEFAULT_HOME.menuCard3ImageUrl),
               foodMenuTitle:text("foodMenuTitle"),foodMenuDescription:text("foodMenuDescription"),foodMenuDisclaimer:text("foodMenuDisclaimer"),
               drinkEyebrow:text("drinkEyebrow"),drinkTitle:text("drinkTitle"),drinkAccent:text("drinkAccent"),drinkDescription:text("drinkDescription"),drinkDisclaimer:text("drinkDisclaimer"),
-              happyHourEyebrow:text("happyHourEyebrow"),happyHourTitle:text("happyHourTitle"),happyHourAccent:text("happyHourAccent"),happyHourDescription:text("happyHourDescription"),happyHourDisclaimer:text("happyHourDisclaimer"),
+              happyHourEyebrow:text("happyHourEyebrow"),happyHourTitle:text("happyHourTitle"),happyHourAccent:text("happyHourAccent"),happyHourDescription:(menuSnapshot.happyHourCopy as Record<string, { description: string }>)[selectedId]?.description || text("happyHourDescription"),happyHourDisclaimer:text("happyHourDisclaimer"),
               featureEyebrow:text("featureEyebrow"),featureTitle:text("featureTitle"),featureAccent:text("featureAccent"),featureBody:text("featureBody"),featureImageUrl:media("featureImage",DEFAULT_HOME.featureImageUrl),
               privateDiningEyebrow:text("privateDiningEyebrow"),privateDiningTitle:text("privateDiningTitle"),privateDiningAccent:text("privateDiningAccent"),privateDiningBody:text("privateDiningBody"),privateDiningImageUrl:media("privateDiningImage",DEFAULT_HOME.privateDiningImageUrl),privateDiningCaption:text("privateDiningCaption"),
               socialEyebrow:text("socialEyebrow"),socialTitle:text("socialTitle"),socialAccent:text("socialAccent"),socialBody:text("socialBody"),
@@ -468,49 +469,16 @@ export default function HomeClient({ initialLocation, playIntro }: { initialLoca
           setHomepageSections(payload.homepageSections as HomepageSection[]);
         }
 
-        if (Array.isArray(payload.menuCategories) && payload.menuCategories.length > 0) {
-          const normalizeCategories = (menuType: "food" | "drink" | "happy-hour") => payload.menuCategories
-            .filter((category: Record<string, unknown>) => category.menuType === menuType)
-            .map((category: Record<string, unknown>) => ({
-              name: String(category.name),
-              note: category.note ? String(category.note) : undefined,
-              restaurantScope: category.restaurantScope ? String(category.restaurantScope) : undefined,
-              locationSlugs: Array.isArray(category.locations)
-                ? category.locations.map((location: Record<string, unknown>) => String(location.slug))
-                : undefined,
-              items: Array.isArray(category.items) ? category.items.map((item: Record<string, unknown>) => ({
-                name: String(item.name),
-                price: String(item.price),
-                allergensReviewed: item.allergensReviewed === true,
-                image: item.image && typeof item.image === "object" && "url" in item.image ? item.image as { url: string; alternativeText?: string } : undefined,
-                description: item.description ? String(item.description) : undefined,
-                tags: Array.isArray(item.tags) ? item.tags.map(String) : undefined,
-                allergens: Array.isArray(item.allergens) ? item.allergens.map((allergen: Record<string, unknown>) => ({
-                  name: String(allergen.name),
-                  slug: String(allergen.slug),
-                  shortLabel: allergen.shortLabel ? String(allergen.shortLabel) : undefined,
-                })) : undefined,
-                restaurantScope: item.restaurantScope ? String(item.restaurantScope) : undefined,
-                locationSlugs: Array.isArray(item.locations)
-                  ? item.locations.map((location: Record<string, unknown>) => String(location.slug))
-                  : undefined,
-              })) : [],
-            }));
+        if (Array.isArray(payload.menuCategories)) {
+          const catalog = normalizeMenuCatalog(payload.menuCategories);
+          setFoodCategories(catalog.food);
+          setDrinkCategories(catalog.drink);
+          setHappyHourCategories(catalog.happyHour);
           const previewCategory = new URLSearchParams(window.location.search).get("category");
-          const cmsFood = normalizeCategories("food");
-          const cmsDrinks = normalizeCategories("drink");
-          const cmsHappyHour = normalizeCategories("happy-hour");
-          if (cmsFood.length > 0) {
-            setFoodCategories(cmsFood);
-            setActiveMenuCategory((current) => previewCategory && cmsFood.some((category: { name: string }) => category.name === previewCategory) ? previewCategory : cmsFood.some((category: { name: string }) => category.name === current) ? current : cmsFood[0].name);
-          }
-          if (cmsDrinks.length > 0) {
-            setDrinkCategories(cmsDrinks);
-            setActiveDrinkCategory((current) => previewCategory && cmsDrinks.some((category: { name: string }) => category.name === previewCategory) ? previewCategory : cmsDrinks.some((category: { name: string }) => category.name === current) ? current : cmsDrinks[0].name);
-          }
-          if (cmsHappyHour.length > 0) {
-            setHappyHourCategories(cmsHappyHour);
-            setActiveHappyHourCategory((current) => previewCategory && cmsHappyHour.some((category: { name: string }) => category.name === previewCategory) ? previewCategory : cmsHappyHour.some((category: { name: string }) => category.name === current) ? current : cmsHappyHour[0].name);
+          if (previewCategory) {
+            setActiveMenuCategory(previewCategory);
+            setActiveDrinkCategory(previewCategory);
+            setActiveHappyHourCategory(previewCategory);
           }
         }
 
@@ -537,7 +505,7 @@ export default function HomeClient({ initialLocation, playIntro }: { initialLoca
           })));
         }
       })
-      .catch(() => { if (preview && !controller.signal.aborted) setCmsError("Draft preview could not load. Reopen Preview from Strapi and check that both services use the same preview secret."); });
+      .catch(() => { if (!controller.signal.aborted) Sentry.captureException(new Error("Menu CMS request failed"), { tags: { area: "menu", location: selectedId } }); if (preview && !controller.signal.aborted) setCmsError("Draft preview could not load. Reopen Preview from Strapi and check that both services use the same preview secret."); });
     return () => controller.abort();
   }, [selectedId]);
 
@@ -693,9 +661,9 @@ export default function HomeClient({ initialLocation, playIntro }: { initialLoca
               {category.items.length === 0 && <p className="menu-empty" role="status">{excludedAllergens.length ? "No items match these allergen filters in this category." : "No items available in this category."}</p>}{category.items.map((item) => <article className="menu-item" key={item.name}>{item.image?.url && <img className="menu-item-image" src={item.image.url} alt={item.image.alternativeText || item.name} loading="lazy" width="480" height="320" />}
                 <div className="menu-item-title"><h4>{item.name}</h4><span>{item.price}</span></div>
                 {item.description && <p>{item.description}</p>}
-                {Boolean(item.tags?.length || item.allergens?.length) && <div className="menu-item-meta">
+                {Boolean(item.tags?.length || item.allergens?.length || !item.allergensReviewed) && <div className="menu-item-meta">
                   {item.tags?.length ? <div className="menu-tags">{item.tags.map((tag) => <small key={tag}>{tag}</small>)}</div> : null}
-                  <AllergenIcons allergens={item.allergens} />
+                  <AllergenIcons allergens={item.allergens} reviewed={item.allergensReviewed} />
                 </div>}
               </article>)}
             </div>
@@ -713,7 +681,7 @@ export default function HomeClient({ initialLocation, playIntro }: { initialLoca
           <div className="menu-panel" role="tabpanel" key={category.name}>
             <div className="menu-panel-title"><span>乾杯</span><div><h3>{category.name}</h3>{category.note && <p>{category.note}</p>}</div></div>
             <div className="menu-items">
-              {category.items.length === 0 && <p className="menu-empty" role="status">{excludedAllergens.length ? "No items match these allergen filters in this category." : "No items available in this category."}</p>}{category.items.map((item) => <article className="menu-item" key={item.name}>{item.image?.url && <img className="menu-item-image" src={item.image.url} alt={item.image.alternativeText || item.name} loading="lazy" width="480" height="320" />}<div className="menu-item-title"><h4>{item.name}</h4><span>{item.price}</span></div>{item.description && <p>{item.description}</p>}<AllergenIcons allergens={item.allergens} /></article>)}
+              {category.items.length === 0 && <p className="menu-empty" role="status">{excludedAllergens.length ? "No items match these allergen filters in this category." : "No items available in this category."}</p>}{category.items.map((item) => <article className="menu-item" key={item.name}>{item.image?.url && <img className="menu-item-image" src={item.image.url} alt={item.image.alternativeText || item.name} loading="lazy" width="480" height="320" />}<div className="menu-item-title"><h4>{item.name}</h4><span>{item.price}</span></div>{item.description && <p>{item.description}</p>}<AllergenIcons allergens={item.allergens} reviewed={item.allergensReviewed} /></article>)}
             </div>
           </div>
         ))}
@@ -735,7 +703,7 @@ export default function HomeClient({ initialLocation, playIntro }: { initialLoca
               {availableHappyHourCategories.filter((category) => category.name === activeHappyHourCategory).map((category) => (
                 <div className="menu-panel" role="tabpanel" key={category.name}>
                   <div className="menu-panel-title"><span>乾杯</span><div><h3>{category.name}</h3>{category.note && <p>{category.note}</p>}</div></div>
-                  <div className="menu-items">{category.items.length === 0 && <p className="menu-empty" role="status">{excludedAllergens.length ? "No items match these allergen filters in this category." : "No items available in this category."}</p>}{category.items.map((item) => <article className="menu-item" key={item.name}>{item.image?.url && <img className="menu-item-image" src={item.image.url} alt={item.image.alternativeText || item.name} loading="lazy" width="480" height="320" />}<div className="menu-item-title"><h4>{item.name}</h4><span>{item.price}</span></div>{item.description && <p>{item.description}</p>}{Boolean(item.tags?.length || item.allergens?.length) && <div className="menu-item-meta">{item.tags?.length ? <div className="menu-tags">{item.tags.map((tag) => <small key={tag}>{tag}</small>)}</div> : null}<AllergenIcons allergens={item.allergens} /></div>}</article>)}</div>
+                  <div className="menu-items">{category.items.length === 0 && <p className="menu-empty" role="status">{excludedAllergens.length ? "No items match these allergen filters in this category." : "No items available in this category."}</p>}{category.items.map((item) => <article className="menu-item" key={item.name}>{item.image?.url && <img className="menu-item-image" src={item.image.url} alt={item.image.alternativeText || item.name} loading="lazy" width="480" height="320" />}<div className="menu-item-title"><h4>{item.name}</h4><span>{item.price}</span></div>{item.description && <p>{item.description}</p>}{Boolean(item.tags?.length || item.allergens?.length || !item.allergensReviewed) && <div className="menu-item-meta">{item.tags?.length ? <div className="menu-tags">{item.tags.map((tag) => <small key={tag}>{tag}</small>)}</div> : null}<AllergenIcons allergens={item.allergens} reviewed={item.allergensReviewed} /></div>}</article>)}</div>
                 </div>
               ))}
             </> : <div className="menu-empty"><small>{selectedLocation.name.toUpperCase()}</small><p>Happy hour details for this restaurant are coming soon.</p></div>}

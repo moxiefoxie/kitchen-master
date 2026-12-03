@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { SITE_URL, pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = {
+  ...pageMetadata("Kitchen Master | Restaurants in Georgia & Texas", "Menus, online ordering and reservations for Kitchen Master in Suwanee, Frisco and Southlake. Midtown Atlanta coming soon.", "/"),
   referrer: "no-referrer",
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://kitchen-master-two.vercel.app"),
+  metadataBase: new URL(SITE_URL),
   title: { default: "Kitchen Master | Taiwanese & Japanese Dining", template: "%s | Kitchen Master" },
   description: "Handcrafted soup dumplings, fresh sushi, and bold modern plates at Kitchen Master restaurants in Georgia and Texas.",
   keywords: ["Kitchen Master", "soup dumplings", "sushi", "Taiwanese restaurant", "Japanese restaurant"],
-  openGraph: { type: "website", siteName: "Kitchen Master", title: "Kitchen Master", description: "Taiwanese craft and Japanese precision, served in Georgia and Texas." },
   icons: { icon: "/images/logo.jpeg", shortcut: "/images/logo.jpeg" },
 };
 

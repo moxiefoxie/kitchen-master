@@ -1,3 +1,4 @@
+import * as Sentry from "@sentry/nextjs";
 import { NextResponse } from "next/server";
 import { STRAPI_URL } from "@/lib/strapi";
 import { sendTransactionalEmail, submissionIdempotencyKey, transactionalEmailConfigured } from "@/lib/email";
@@ -130,6 +131,7 @@ export async function POST(request: Request) {
   }
 
   if (!delivered) {
+    Sentry.captureException(new Error("Inquiry email delivery failed"), { tags: { area: "inquiry" } });
     return NextResponse.json({ error:"Your inquiry could not be submitted." }, { status:502 });
   }
 

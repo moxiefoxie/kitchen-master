@@ -1067,3 +1067,13 @@ Focused regression checks (Node 22.18+):
 node --test tests/menu-behavior.test.mjs
 node --test cms/tests/preview.test.mjs
 ```
+
+## Launch preparation (December 2026)
+
+See [owner setup and domain/billing plan](docs/owner-launch-plan.html). The intended canonical host is `https://www.kitchenmasterusa.com`. DNS/account transfer is a separate owner-coordinated cutover.
+
+The homepage server-renders published CMS menus, with a checked-in approved snapshot when the CMS is unavailable. After publishing menu edits, run `npm run menu:sync`, review the diff and commit the new snapshot. Run `npm run build`, `npm test` and `npm run lint` before release.
+
+Sentry error monitoring is prepared but inactive until the owner’s project DSN is configured; see `.env.example`. Source-map uploads require a server-only build token. Tracing and session replay are off.
+
+The old Vinext/Cloudflare/D1 starter tooling has been removed; this project builds and serves through Next.js and Vercel. The CMS remains a separate Git repository.

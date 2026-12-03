@@ -1,3 +1,4 @@
+import * as Sentry from "@sentry/nextjs";
 import { validPreviewToken } from "@/lib/previewToken";
 import { draftMode } from "next/headers";
 import { NextResponse } from "next/server";
@@ -66,8 +67,9 @@ export async function GET(incomingRequest: Request) {
       happenings: absoluteMedia(content?.happenings ?? []),
       preview: content?.preview ?? false,
     }, { headers: { "Cache-Control": preview ? "private, no-store" : "public, max-age=60" } });
-  } catch (error) {
-    console.error("CMS request failed", error);
+  } catch {
+    console.error("CMS request failed");
+    Sentry.captureException(new Error("CMS content endpoint failed"), { tags: { area: "cms" } });
     return NextResponse.json({ configured: true, unavailable: true }, { status: 502 });
   }
 }

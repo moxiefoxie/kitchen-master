@@ -1,6 +1,14 @@
+import { pageMetadata } from "@/lib/seo";
 import { notFound, redirect } from "next/navigation";
 import SiteHeader from "@/app/components/SiteHeader";
 import { getCareersLocation } from "@/lib/careers";
+
+export async function generateMetadata({ params, searchParams }: { params: Promise<{slug:string}>; searchParams: Promise<{preview?:string;submitted?:string}> }) {
+  const { slug } = await params; const query = await searchParams;
+  const location = await getCareersLocation(slug);
+  if (!location) return {};
+  return pageMetadata(`Careers at Kitchen Master ${location.name}`, `Apply for restaurant and hospitality roles with Kitchen Master in ${location.name}. View opportunities and send your application.`, `/careers/${slug}`, query.preview === "1" || query.submitted === "1");
+}
 
 export default async function CareersPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ submitted?: string; preview?: string; previewToken?: string }> }) {
   const { slug } = await params;

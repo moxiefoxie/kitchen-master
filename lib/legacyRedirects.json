@@ -1,0 +1,127 @@
+[
+  {
+    "source": "/lander",
+    "destination": "/",
+    "permanent": true
+  },
+  {
+    "source": "/home-old",
+    "destination": "/",
+    "permanent": true
+  },
+  {
+    "source": "/menu-frisco-tx",
+    "destination": "/?location=frisco#full-menu",
+    "permanent": true
+  },
+  {
+    "source": "/contact-frisco",
+    "destination": "/pages/contact?location=frisco",
+    "permanent": true
+  },
+  {
+    "source": "/reservations-frisco",
+    "destination": "/?location=frisco#reservations",
+    "permanent": true
+  },
+  {
+    "source": "/drink-menu-frisco",
+    "destination": "/?location=frisco#drinks",
+    "permanent": true
+  },
+  {
+    "source": "/menu-southlake-tx",
+    "destination": "/?location=southlake#full-menu",
+    "permanent": true
+  },
+  {
+    "source": "/locations/frisco-tx",
+    "destination": "/locations/frisco",
+    "permanent": true
+  },
+  {
+    "source": "/locations/southlake-tx",
+    "destination": "/locations/southlake",
+    "permanent": true
+  },
+  {
+    "source": "/home",
+    "destination": "/",
+    "permanent": true
+  },
+  {
+    "source": "/menu-southlake-lunch",
+    "destination": "/?location=southlake#full-menu",
+    "permanent": true
+  },
+  {
+    "source": "/menu-southlake-appetizer",
+    "destination": "/?location=southlake#full-menu",
+    "permanent": true
+  },
+  {
+    "source": "/menu-southlake-soups",
+    "destination": "/?location=southlake#full-menu",
+    "permanent": true
+  },
+  {
+    "source": "/menu-southlake-dumplings",
+    "destination": "/?location=southlake#full-menu",
+    "permanent": true
+  },
+  {
+    "source": "/menu-southlake-fresh-catch",
+    "destination": "/?location=southlake#full-menu",
+    "permanent": true
+  },
+  {
+    "source": "/menu-southlake-the-wok",
+    "destination": "/?location=southlake#full-menu",
+    "permanent": true
+  },
+  {
+    "source": "/menu-southlake-noodles-rice",
+    "destination": "/?location=southlake#full-menu",
+    "permanent": true
+  },
+  {
+    "source": "/menu-southlake-rolls",
+    "destination": "/?location=southlake#full-menu",
+    "permanent": true
+  },
+  {
+    "source": "/menu-southlake-sashimi-nigiri",
+    "destination": "/?location=southlake#full-menu",
+    "permanent": true
+  },
+  {
+    "source": "/menu-southlake-desserts",
+    "destination": "/?location=southlake#full-menu",
+    "permanent": true
+  },
+  {
+    "source": "/contact-south-lake",
+    "destination": "/pages/contact?location=southlake",
+    "permanent": true
+  },
+  {
+    "source": "/reservations-south-lake",
+    "destination": "/?location=southlake#reservations",
+    "permanent": true
+  },
+  {
+    "source": "/now-hiring-southlake",
+    "destination": "/careers/southlake",
+    "permanent": true
+  },
+  {
+    "source": "/now-hiring-frisco",
+    "destination": "/careers/frisco",
+    "permanent": true
+  },
+  {
+    "source": "/drink-menu-southlake",
+    "destination": "/?location=southlake#drinks",
+    "permanent": true
+  }
+]

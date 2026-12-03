@@ -1,3 +1,4 @@
+import * as Sentry from "@sentry/nextjs";
 import { NextResponse } from "next/server";
 import { getCareersLocation } from "@/lib/careers";
 import { attachmentDigest, sendTransactionalEmail, submissionIdempotencyKey, transactionalEmailConfigured } from "@/lib/email";
@@ -93,6 +94,6 @@ export async function POST(request: Request) {
     delivered = response?.ok ?? false;
   }
 
-  if (!delivered) return NextResponse.json({ error: "Application could not be submitted." }, { status: 502 });
+  if (!delivered) { Sentry.captureException(new Error("Application email delivery failed"), { tags: { area: "careers" } }); return NextResponse.json({ error: "Application could not be submitted." }, { status: 502 }); }
   return NextResponse.redirect(new URL(`/careers/${location.slug}?submitted=1`, request.url), 303);
 }

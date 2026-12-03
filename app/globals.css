@@ -181,3 +181,5 @@ footer{background:#151311;color:white;padding:80px 6vw 25px}.footer-top{display:
 
 .coming-soon-page .site-header{grid-template-columns:1fr auto}
 .coming-soon-page .hero{height:100svh;min-height:560px}
+
+.allergen-status{display:grid;gap:7px}.allergen-status>small{font-size:12px;line-height:1.5;color:#c9beb3}.menu-item-title>span{color:#e7a69a}

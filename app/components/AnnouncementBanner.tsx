@@ -17,6 +17,8 @@ export default function AnnouncementBanner({ item, locationSlug, visible = true 
   const key = item ? `km-announcement-${item.dismissalKey || item.slug}` : "";
 
   useEffect(() => {
+    // Sync the persisted dismissal when CMS selects a different banner.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setDismissed(!item || window.localStorage.getItem(key) === "dismissed");
   }, [item, key]);
 

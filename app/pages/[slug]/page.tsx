@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/seo";
 import { validPreviewToken } from "@/lib/previewToken";
 import { draftMode } from "next/headers";
 import type { Metadata } from "next";
@@ -90,7 +91,7 @@ type PublicContent = {
   settings?: { contactEmail?: string; franchiseEmail?: string };
 };
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://kitchen-master-two.vercel.app";
+
 const DEFAULT_EMAIL = "savannah@andrewandsavannahconsulting.com";
 
 const FALLBACK_LOCATIONS: Location[] = [
@@ -240,7 +241,9 @@ export async function generateMetadata({ params, searchParams }: { params:Promis
   const { selected } = resolveLocation(content, query.location);
   const page = resolvePage(content, slug, selected.slug);
   if (!page) return {};
-  return { title:{ absolute:page.seoTitle || page.title }, description:page.seoDescription || page.heroDescription, alternates:{ canonical:page.canonicalUrl || `${siteUrl}/pages/${page.slug}` }, robots:query.preview === "1" || page.noIndex ? { index:false,follow:false } : undefined };
+  const suffix = query.location && ["suwanee","frisco","southlake","midtown"].includes(query.location) ? `?location=${query.location}` : "";
+  const locationName = suffix ? query.location!.replace(/^./, c => c.toUpperCase()) : "";
+  return pageMetadata(`${page.seoTitle || page.title}${locationName ? ` · ${locationName}` : ""}`, page.seoDescription || page.heroDescription || `Explore ${page.title.toLowerCase()} at Kitchen Master.`, `/pages/${page.slug}${suffix}`, query.preview === "1" || page.noIndex === true);
 }
 
 export default async function CmsPage({ params, searchParams }: { params:Promise<{slug:string}>; searchParams:Promise<{preview?:string;previewToken?:string;location?:string;submitted?:string}> }) {
@@ -258,6 +261,8 @@ export default async function CmsPage({ params, searchParams }: { params:Promise
   const isSpecialsPage = slug === "specials";
   const formConfig = page.formConfig ?? {};
   const locationCopy = (value: string) => value.replaceAll("{{location}}", selected.name);
+  // Server-rendered request time governs event expiration; this is not client state.
+  // eslint-disable-next-line react-hooks/purity
   const now = Date.now();
   const happenings = (content.happenings ?? [])
     .filter((item) => item.enabled !== false)
