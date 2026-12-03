@@ -7,7 +7,7 @@ const configuredForTemporaryHost = configuredStrapiUrl
   : false;
 
 export const STRAPI_URL = (
-  process.env.NODE_ENV === 'production' && configuredForTemporaryHost
+  process.env.NODE_ENV === 'production' && configuredForTemporaryHost && !(process.env.CMS_SMOKE_TEST === '1' && !process.env.VERCEL && /^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(configuredStrapiUrl || ''))
     ? DEFAULT_STRAPI_URL
     : configuredStrapiUrl ?? DEFAULT_STRAPI_URL
 ).replace(/\/$/, '');

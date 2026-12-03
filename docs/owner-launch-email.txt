@@ -1,0 +1,19 @@
+Subject: Kitchen Master website — final items for launch
+
+Hi [Owner Name],
+
+To finish launching the new site at www.kitchenmasterusa.com, I need the following:
+
+• Domain access: The company and person managing kitchenmasterusa.com, plus an account invitation or introduction. Also confirm any other domains you want redirected.
+
+• Email setup: Your email provider/admin, preferred sending and reply-to addresses, and who should receive contact inquiries, private dining requests and job applications for each restaurant. Please include the franchise recipient and someone who can confirm test emails arrive.
+
+• Accounts and billing: The business email that should own Vercel, Strapi, GitHub and Sentry, your monthly hosting budget, and who should receive billing/technical alerts. We can set up ownership and payment together. Please also identify whoever manages Google Business Profiles and Search Console.
+
+• Restaurant sign-off: Confirm addresses, phone numbers, hours/closed days, ordering/reservation links, hiring roles, event capacity/lead time and Midtown opening details. Please have the kitchen approve the menus, prices and allergen information. Specials will stay unchanged for now.
+
+• Business/privacy details: Legal business name, mailing address, privacy-contact email, and approved retention periods for inquiries and job applications—or who can approve those decisions.
+
+Please send what you have and a time for a 45–60 minute setup call. We’ll choose the launch date after final email, backup and domain checks. No need to send passwords or card details; you can enter those directly during setup.
+
+Thanks!

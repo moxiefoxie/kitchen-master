@@ -10,9 +10,12 @@
     "build": "next build",
     "start": "next start",
     "test": "node --test tests/*.test.mjs",
-    "lint": "eslint . --ignore-pattern dist --ignore-pattern .next",
+    "lint": "eslint . --ignore-pattern dist --ignore-pattern .next --max-warnings=0",
     "email:campaign:draft": "node --env-file=.env.local scripts/create-insiders-broadcast.mjs",
-    "menu:sync": "node scripts/sync-menu-fallback.mjs"
+    "menu:sync": "node scripts/sync-menu-fallback.mjs",
+    "audit:gate": "node scripts/audit-gate.mjs",
+    "prebuild": "npm run lint && npm test && npm run audit:gate",
+    "test:smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
     "@sentry/nextjs": "^11.23.0",

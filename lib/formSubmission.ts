@@ -1,4 +1,6 @@
-import { createHash, randomBytes } from 'node:crypto';
+import { isIP } from 'node:net';
+import { cmsMailRequest, transactionalEmailConfigured } from './email.ts';
+import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto';
 
 export const MAX_RESUME_SIZE = 3 * 1024 * 1024;
 const requests = new Map<string, { count: number; until: number }>();
@@ -9,7 +11,7 @@ export class FormError extends Error {
   constructor(message: string, status = 400, field?: string) { super(message); this.status = status; this.field = field; }
 }
 
-// A bounded, per-instance backstop. Edge/WAF limits are still needed for distributed attacks.
+// Cheap per-instance backstop before the shared CMS database counter.
 export function guardRequest(request: Request) {
   const origin = request.headers.get('origin');
   const expected = new URL(request.url);
@@ -27,6 +29,20 @@ export function guardRequest(request: Request) {
   if (entry.count >= 10) throw new FormError('Too many attempts. Please wait ten minutes before trying again.', 429);
   if (requests.size >= 10_000 && !requests.has(key)) throw new FormError('Please try again in a few minutes.', 429);
   entry.count++; requests.set(key, entry);
+}
+
+async function guardSharedRate(request: Request) {
+  if (!transactionalEmailConfigured()) return;
+  const address = process.env.VERCEL ? request.headers.get('x-vercel-forwarded-for') : request.headers.get('x-forwarded-for')?.split(',')[0]?.trim();
+  if (!address || !isIP(address)) {
+    if (process.env.VERCEL) throw new FormError('Please try again in a few minutes.', 503);
+    return; // Local development without a reverse proxy.
+  }
+  const window = Math.floor(Date.now() / 600_000);
+  const key = createHmac('sha256', process.env.WEBSITE_MAIL_TOKEN!.trim()).update(`${window}:${address}`).digest('hex');
+  const response = await cmsMailRequest('authorize', { key }, 5000);
+  if (response?.status === 429) throw new FormError('Too many attempts. Please wait ten minutes before trying again.', 429);
+  if (!response?.ok) throw new FormError('We couldn’t process your submission. Please try again in a few minutes.', 503);
 }
 
 export async function limitedBody(request: Request, limit: number) {
@@ -89,15 +105,19 @@ export function formSuccess(request: Request, path: string) {
 function escape(value: string) { return value.replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c]!); }
 export function withFormErrors(handler: (request: Request) => Promise<Response>) {
   return async (request: Request) => {
+    const requestId = randomUUID();
     let response: Response;
-    try { guardRequest(request); response = await handler(request); }
+    try { guardRequest(request); await guardSharedRate(request); response = await handler(request); }
     catch (error) {
       const known = error instanceof FormError;
       response = Response.json({ error: known ? error.message : 'We couldn’t process your submission. Please try again or contact the restaurant.', field: known ? error.field : undefined }, { status: known ? error.status : 503 });
     }
+    if (response.status >= 500) console.error(JSON.stringify({ event:'form_failure', route:new URL(request.url).pathname, status:response.status, requestId }));
+    response = new Response(response.body, { status: response.status, headers: response.headers });
+    response.headers.set('X-Request-Id',requestId);
     if (!response.ok && request.headers.get('accept')?.includes('text/html')) {
       const message = await response.clone().json().catch(() => ({}));
-      return new Response(`<!doctype html><html lang="en"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Submission needs attention | Kitchen Master</title><body style="font:18px/1.6 system-ui;max-width:42rem;margin:10vh auto;padding:24px"><main><h1>We couldn’t submit your form.</h1><p>${escape(message.error || 'Please try again later.')}</p><p>Use your browser’s Back button to return to your form, or <a href="/pages/contact">contact the restaurant</a>.</p><a href="/privacy">Privacy notice</a></main></body></html>`, { status: response.status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+      return new Response(`<!doctype html><html lang="en"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Submission needs attention | Kitchen Master</title><body style="font:18px/1.6 system-ui;max-width:42rem;margin:10vh auto;padding:24px"><main><h1>We couldn’t submit your form.</h1><p>${escape(message.error || 'Please try again later.')}</p><p>Use your browser’s Back button to return to your form, or <a href="/pages/contact">contact the restaurant</a>.</p><a href="/privacy">Privacy notice</a></main></body></html>`, { status: response.status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'X-Request-Id':requestId, ...(response.status === 429 ? { 'Retry-After':'600' } : {}) } });
     }
     response = new Response(response.body, { status: response.status, headers: response.headers });
     response.headers.set('Cache-Control', 'no-store');

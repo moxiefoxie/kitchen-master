@@ -1,5 +1,6 @@
 "use client";
 
+import ContentImage from "./ContentImage";
 import { useMemo, useState } from "react";
 
 export type CalendarHappening = {
@@ -79,7 +80,7 @@ export default function HappeningsCalendar({ items, locationName }: { items: Cal
 
     <div className="calendar-agenda" aria-label="Happening details">
       {items.length > 0 ? items.map((item) => <article id={`happening-${item.slug}`} key={item.id}>
-        {item.imageUrl && <img src={item.imageUrl} alt="" />}
+        {item.imageUrl && <ContentImage width={600} height={400} sizes="(max-width: 700px) 90vw, 25vw" src={item.imageUrl} alt="" />}
         <div>
           <div className="calendar-agenda-meta"><span>{item.eyebrow || item.type}</span><time>{dateLabel(item)}</time></div>
           <h3>{item.title}</h3>
