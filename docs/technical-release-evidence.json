@@ -12,7 +12,8 @@
     "cmsUnit": 24,
     "cmsSqlIntegration": 1,
     "frontendSmoke": "passed: five local-only form paths, bounded failures, preview denial, cache reuse and 60-second refresh",
-    "cmsSmoke": "passed: isolated boot, payload budget, auth, concurrent limits, local SQLite restore integrity"
+    "cmsSmoke": "passed: isolated boot, payload budget, auth, concurrent limits, local SQLite restore integrity",
+    "unitEnvironment": "17 tests pass with simulated production mail/proxy settings in parent; child has no deployment credentials"
   },
   "productionRateProbe": {
     "allowed": 10,
@@ -52,5 +53,6 @@
     "physical device and screen-reader acceptance",
     "owner monitoring alerts",
     "custom-domain cutover"
-  ]
+  ],
+  "websiteBuildIsolationPullRequest": "https://github.com/moxiefoxie/kitchen-master/pull/3"
 }
