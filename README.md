@@ -1,5 +1,71 @@
 # Kitchen Master website
 
+## Current release operations (December 2026)
+
+The website is deployed at https://kitchen-master-two.vercel.app with Strapi at
+https://devoted-angel-d525a2a640.strapiapp.com. The planned canonical URL is
+https://www.kitchenmasterusa.com. DNS cutover and owner handover are pending.
+The live testing sender/recipients must be replaced with owner-approved accounts
+before launch. Specials remain unchanged. This section supersedes historical setup
+notes below; [the launch checklist](docs/launch-checklist-review.html) tracks evidence
+and outstanding decisions.
+
+Use Node 24 LTS (CI) and `npm ci` in each repository. Both repositories have pinned
+GitHub Actions workflows for clean install, production build, focused tests,
+dependency regression checks, isolated smoke tests, and full-history secret scanning.
+`npm run build` automatically runs `prebuild` checks. New dependency advisories or
+severity increases fail; the CMS's five documented upstream advisories remain visible
+in the raw audit (20 affected dependency paths). Read `cms/docs/security-backports.md`
+before changing the baseline or patch files. Never refresh it merely to make CI green.
+
+```sh
+npm run build
+npm run test:smoke
+node scripts/check-live.mjs https://kitchen-master-two.vercel.app
+# In the separately cloned CMS repository:
+npm run build
+npm run test:smoke
+```
+
+Website smoke tests boot a real Next server with a loopback CMS/mail sink, test all
+five form paths, failure cases and real 60-second cache expiry, and send no mail.
+CMS smoke tests boot an empty temporary SQLite database with generated secrets,
+inactive mail, public/preview/authorization checks, concurrent rate-limit checks,
+and a local SQLite backup integrity rehearsal. This is **not** evidence of a restored
+Strapi Cloud production backup. Tests clean up their processes and databases.
+`CMS_SMOKE_TEST=1` permits loopback CMS URLs only outside Vercel; never configure it
+in hosting. Keep staging mail disconnected and do not import active sender accounts.
+
+Published CMS responses use explicit public fields and compact JSON. Relation scopes
+contain slugs rather than repeated restaurant objects. Next revalidates content every
+60 seconds; the proxy advertises 60 seconds of browser caching, so allow roughly two
+minutes plus background refresh for already-open tabs. Draft previews and form routing
+always use uncached reads. CMS requests have bounded timeouts. The approved menu
+snapshot remains the homepage fallback; sync it deliberately with `npm run menu:sync`.
+Images use responsive Next optimization for local assets and our exact Strapi media
+hostname; other editor-provided sources retain browser delivery. Replace media with a
+new URL when changing an asset because optimized images cache for at least a day.
+
+Forms cap resumes at 3 MiB, validate signatures/fields and reject cross-site requests.
+A cheap memory limiter plus a shared SQL counter allow ten attempts per ten-minute
+window per hashed network identifier. The existing server-only `WEBSITE_MAIL_TOKEN`
+secures that counter and the mail bridge. No raw IP is stored in the counter. Expired
+buckets are removed during the next request; platform edge protections remain useful
+for volumetric attacks. Vercel's trusted `x-vercel-forwarded-for` header is used in
+production; self-hosted proxies must sanitize forwarded headers themselves.
+
+`GET /api/health` checks live CMS content and returns 200/503 without secrets. Point an
+owner-controlled uptime service at it and the homepage after account setup. It does
+not test email delivery. Server failures include an opaque request ID, route and
+status; form bodies/resumes are never logged by application code. Sentry is wired but
+requires owner DSN/project settings and a verified test event. Tracing/replay remain
+disabled. Instagram connects only after a visitor chooses to load the feed; no analytics
+has been enabled. Hosting log retention and alert recipients still require handover.
+
+See [operations runbook](docs/operations-runbook.html) for deployment, rollback,
+production backup/restore, access boundaries and incident steps.
+
+
 This repository contains the Next.js website. The Strapi CMS is maintained in a
 separate repository and is commonly cloned into `cms/` for a two-terminal local
 workflow. The two directories have separate Git histories; commits made in one
@@ -202,7 +268,7 @@ You can also use:
 npm install
 ```
 
-The root package contains Next.js 16.2.6, React 19.2.6, TypeScript, Tailwind, and the project's other frontend tooling.
+The root package contains Next.js 16.5.0, React 19.2.6, TypeScript, Tailwind, and the project's other frontend tooling.
 
 ---
 

@@ -11,6 +11,7 @@ async function request(path: string, preview = false) {
     headers: process.env.STRAPI_API_TOKEN
       ? { Authorization: `Bearer ${process.env.STRAPI_API_TOKEN}` }
       : undefined,
+    signal: AbortSignal.timeout(8000),
     ...(preview ? { cache: "no-store" as const } : { next: { revalidate: 60 } }),
   });
 
@@ -70,6 +71,6 @@ export async function GET(incomingRequest: Request) {
   } catch {
     console.error("CMS request failed");
     Sentry.captureException(new Error("CMS content endpoint failed"), { tags: { area: "cms" } });
-    return NextResponse.json({ configured: true, unavailable: true }, { status: 502 });
+    return NextResponse.json({ configured: true, unavailable: true }, { status: 502, headers: { "Cache-Control": "no-store" } });
   }
 }

@@ -1,3 +1,4 @@
+import PageBackground from "@/app/components/PageBackground";
 import { SITE_URL as siteUrl, pageMetadata } from "@/lib/seo";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -9,7 +10,7 @@ type Location = { name:string;slug:string;address:string;city:string;state:strin
 
 async function getLocation(slug:string):Promise<Location|null>{
   if(!cmsUrl)return null;
-  const response=await fetch(`${cmsUrl.replace(/\/$/,"")}/api/kitchen-master-content`,{next:{revalidate:60}});
+  const response=await fetch(`${cmsUrl.replace(/\/$/,"")}/api/kitchen-master-content`,{next:{revalidate:60},signal:AbortSignal.timeout(8000)});
   if(!response.ok)return null;
   const payload=await response.json();
   return payload.locations?.find((location:Location)=>location.slug===slug)??null;
@@ -35,5 +36,5 @@ export default async function LocationPage({params}:{params:Promise<{slug:string
     servesCuisine:["Taiwanese","Japanese","Chinese","Sushi"] };
 
   const heroImage=location.heroImage?.url;const background=heroImage?(heroImage.startsWith("/")?`${cmsUrl}${heroImage}`:heroImage):undefined;
-  return <main className="seo-location-page interior-page" style={background?{backgroundImage:`linear-gradient(90deg,#11100ff2,#11100f80),url(${background})`}:undefined}><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(structuredData).replace(/</g, "\\u003c")}}/><SiteHeader location={location}/><div className="seo-location-copy"><p className="kicker">{location.heroEyebrow||`${location.state} · ${location.locationStatus==="coming-soon"?"Coming soon":"Now open"}`}</p><h1>{location.heroTitle||"Kitchen Master"}<br/><em>{location.heroAccent||`${location.name}.`}</em></h1>{comingSoon ? <p>Coming soon to {location.name}. Opening details will be announced here.</p> : location.heroDescription&&<p>{location.heroDescription.replaceAll("{{location}}",location.name)}</p>}<p>{location.address}<br/>{location.city}</p><p>{location.hours}</p><div className="hero-actions"><a className="button button-red" href={`/?location=${slug}`}>Explore this location →</a>{location.reservationUrl&&<a className="text-link" href={location.reservationUrl}>Reserve a table →</a>}{location.orderUrl&&<a className="text-link" href={location.orderUrl}>Order online →</a>}</div></div></main>;
+  return <main className="seo-location-page interior-page"><PageBackground src={background || "/images/hero.png"} /><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(structuredData).replace(/</g, "\\u003c")}}/><SiteHeader location={location}/><div className="seo-location-copy"><p className="kicker">{location.heroEyebrow||`${location.state} · ${location.locationStatus==="coming-soon"?"Coming soon":"Now open"}`}</p><h1>{location.heroTitle||"Kitchen Master"}<br/><em>{location.heroAccent||`${location.name}.`}</em></h1>{comingSoon ? <p>Coming soon to {location.name}. Opening details will be announced here.</p> : location.heroDescription&&<p>{location.heroDescription.replaceAll("{{location}}",location.name)}</p>}<p>{location.address}<br/>{location.city}</p><p>{location.hours}</p><div className="hero-actions"><a className="button button-red" href={`/?location=${slug}`}>Explore this location →</a>{location.reservationUrl&&<a className="text-link" href={location.reservationUrl}>Reserve a table →</a>}{location.orderUrl&&<a className="text-link" href={location.orderUrl}>Order online →</a>}</div></div></main>;
 }

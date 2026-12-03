@@ -40,13 +40,13 @@ export function transactionalEmailConfigured() {
 
 export const marketingEmailConfigured = transactionalEmailConfigured;
 
-export async function cmsMailRequest(path: string, body: unknown) {
+export async function cmsMailRequest(path: string, body: unknown, timeout = 20_000) {
   if (!transactionalEmailConfigured()) return null;
   return fetch(`${cmsUrl()}/api/insiders/website/${path}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-website-mail-token': process.env.WEBSITE_MAIL_TOKEN!.trim() },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(20_000),
+    signal: AbortSignal.timeout(timeout),
     cache: 'no-store',
   }).catch(() => null);
 }

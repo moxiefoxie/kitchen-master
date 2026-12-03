@@ -1,4 +1,6 @@
 "use client";
+import InstagramFeed from "./components/InstagramFeed";
+import ContentImage from "./components/ContentImage";
 import * as Sentry from "@sentry/nextjs";
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -557,9 +559,9 @@ export default function HomeClient({ initialLocation, playIntro, initialMenus }:
       {cmsError && <p className="cms-preview-error" role="alert">{cmsError}</p>}
       {introPlaying && <section className={`launch-reveal${introReady ? " launch-ready" : ""}`} aria-label="Kitchen Master is loading">
         <div className="pickup-group"><div className="pickup-art">
-          <img width="1254" height="1254" className="launch-chopstick launch-chopstick-rear" src="/images/chopstick-rear.png" alt="" />
-          <img width="1536" height="1024" className="launch-dumpling" src="/images/dumpling-cutout.png" alt="" />
-          <img width="1254" height="1254" className="launch-chopstick launch-chopstick-front" src="/images/chopstick-front.png" alt="" />
+          <ContentImage width={1254} height={1254} sizes="430px" loading="eager" className="launch-chopstick launch-chopstick-rear" src="/images/chopstick-rear.png" alt="" />
+          <ContentImage width={1536} height={1024} sizes="270px" loading="eager" className="launch-dumpling" src="/images/dumpling-cutout.png" alt="" />
+          <ContentImage width={1254} height={1254} sizes="430px" loading="eager" className="launch-chopstick launch-chopstick-front" src="/images/chopstick-front.png" alt="" />
           <div className="launch-steam" aria-hidden="true"><span /><span /><span /></div>
         </div>
         </div><p>Kitchen Master</p>
@@ -568,7 +570,7 @@ export default function HomeClient({ initialLocation, playIntro, initialMenus }:
         <Modal className="location-gateway-modal" labelId="location-gateway-title" onClose={() => setLocationChosen(true)} fallbackFocusId="top">
         <section className="location-gateway" aria-labelledby="location-gateway-title">
           <button className="gateway-close" onClick={() => setLocationChosen(true)} aria-label={`Continue to ${selectedLocation.name}`}>Continue to {selectedLocation.name} ×</button>
-          <div className="gateway-dumpling gateway-logo-final" aria-hidden="true"><img src="/images/logo-transparent-v2.png" alt="" /></div>
+          <div className="gateway-dumpling gateway-logo-final" aria-hidden="true"><ContentImage src="/images/logo-transparent-v2.png" alt="" width={1536} height={1024} sizes="(max-width: 700px) 50vw, 330px" /></div>
           <div className="gateway-brand"><span className="brand-mark">KM</span><span>KITCHEN MASTER</span></div>
           <div className="gateway-copy">
             <p className="kicker">{homePage.gatewayEyebrow}</p>
@@ -614,7 +616,7 @@ export default function HomeClient({ initialLocation, playIntro, initialMenus }:
       </header>
       {!comingSoon && locationChosen && !introPlaying && <AnnouncementBanner item={activeAnnouncement} locationSlug={selectedLocation.id} visible={headerVisible} />}
 
-      <section tabIndex={-1} className="hero" id="top" style={(selectedLocation.heroImageUrl || homePage.heroImageUrl) ? { backgroundImage: `url(${selectedLocation.heroImageUrl || homePage.heroImageUrl})` } : undefined}>
+      <section tabIndex={-1} className="hero" id="top"><ContentImage src={selectedLocation.heroImageUrl || homePage.heroImageUrl || "/images/hero.png"} alt="" fill sizes="100vw" loading="eager" fetchPriority="high" />
         <div className="hero-shade" />
         <div className="hero-copy">
           {comingSoon ? <>
@@ -657,7 +659,7 @@ export default function HomeClient({ initialLocation, playIntro, initialMenus }:
         <div className="menu-grid">
           {menuCards.map((card, index) => (
             <a className="menu-card" href="#full-menu" key={card.title}>
-              <div className="card-image"><img src={card.image} alt={card.title} /><span>0{index + 1}</span></div>
+              <div className="card-image"><ContentImage width={700} height={900} sizes="(max-width: 700px) 90vw, 30vw" src={card.image} alt={card.title} /><span>0{index + 1}</span></div>
               <p>{card.eyebrow}</p><h3>{card.title}</h3><b>DISCOVER <span>→</span></b>
             </a>
           ))}
@@ -672,7 +674,7 @@ export default function HomeClient({ initialLocation, playIntro, initialMenus }:
           <div className="menu-panel" role="tabpanel" id="food-panel" tabIndex={0} aria-labelledby={`food-tab-${availableFoodCategories.findIndex(item => item.name === activeMenuCategory)}`} key={category.name}>
             <div className="menu-panel-title"><span>菜單</span><div><h3>{category.name}</h3>{category.note && <p>{category.note}</p>}</div></div>
             <div className="menu-items">
-              {category.items.length === 0 && <p className="menu-empty" role="status">{excludedAllergens.length ? "No items match these allergen filters in this category." : "No items available in this category."}</p>}{category.items.map((item) => <article className="menu-item" key={item.name}>{item.image?.url && <img className="menu-item-image" src={item.image.url} alt={item.image.alternativeText || item.name} loading="lazy" width="480" height="320" />}
+              {category.items.length === 0 && <p className="menu-empty" role="status">{excludedAllergens.length ? "No items match these allergen filters in this category." : "No items available in this category."}</p>}{category.items.map((item) => <article className="menu-item" key={item.name}>{item.image?.url && <ContentImage className="menu-item-image" src={item.image.url} alt={item.image.alternativeText || item.name} loading="lazy" width={480} height={320} sizes="68px" />}
                 <div className="menu-item-title"><h4>{item.name}</h4><span>{item.price}</span></div>
                 {item.description && <p>{item.description}</p>}
                 {Boolean(item.tags?.length || item.allergens?.length || !item.allergensReviewed) && <div className="menu-item-meta">
@@ -693,7 +695,7 @@ export default function HomeClient({ initialLocation, playIntro, initialMenus }:
           <div className="menu-panel" role="tabpanel" id="drink-panel" tabIndex={0} aria-labelledby={`drink-tab-${availableDrinkCategories.findIndex(item => item.name === activeDrinkCategory)}`} key={category.name}>
             <div className="menu-panel-title"><span>乾杯</span><div><h3>{category.name}</h3>{category.note && <p>{category.note}</p>}</div></div>
             <div className="menu-items">
-              {category.items.length === 0 && <p className="menu-empty" role="status">{excludedAllergens.length ? "No items match these allergen filters in this category." : "No items available in this category."}</p>}{category.items.map((item) => <article className="menu-item" key={item.name}>{item.image?.url && <img className="menu-item-image" src={item.image.url} alt={item.image.alternativeText || item.name} loading="lazy" width="480" height="320" />}<div className="menu-item-title"><h4>{item.name}</h4><span>{item.price}</span></div>{item.description && <p>{item.description}</p>}<AllergenIcons allergens={item.allergens} reviewed={item.allergensReviewed} /></article>)}
+              {category.items.length === 0 && <p className="menu-empty" role="status">{excludedAllergens.length ? "No items match these allergen filters in this category." : "No items available in this category."}</p>}{category.items.map((item) => <article className="menu-item" key={item.name}>{item.image?.url && <ContentImage className="menu-item-image" src={item.image.url} alt={item.image.alternativeText || item.name} loading="lazy" width={480} height={320} sizes="68px" />}<div className="menu-item-title"><h4>{item.name}</h4><span>{item.price}</span></div>{item.description && <p>{item.description}</p>}<AllergenIcons allergens={item.allergens} reviewed={item.allergensReviewed} /></article>)}
             </div>
           </div>
         ))}
@@ -713,7 +715,7 @@ export default function HomeClient({ initialLocation, playIntro, initialMenus }:
               {availableHappyHourCategories.filter((category) => category.name === activeHappyHourCategory).map((category) => (
                 <div className="menu-panel" role="tabpanel" id="happy-hour-panel" tabIndex={0} aria-labelledby={`happy-hour-tab-${availableHappyHourCategories.findIndex(item => item.name === activeHappyHourCategory)}`} key={category.name}>
                   <div className="menu-panel-title"><span>乾杯</span><div><h3>{category.name}</h3>{category.note && <p>{category.note}</p>}</div></div>
-                  <div className="menu-items">{category.items.length === 0 && <p className="menu-empty" role="status">{excludedAllergens.length ? "No items match these allergen filters in this category." : "No items available in this category."}</p>}{category.items.map((item) => <article className="menu-item" key={item.name}>{item.image?.url && <img className="menu-item-image" src={item.image.url} alt={item.image.alternativeText || item.name} loading="lazy" width="480" height="320" />}<div className="menu-item-title"><h4>{item.name}</h4><span>{item.price}</span></div>{item.description && <p>{item.description}</p>}{Boolean(item.tags?.length || item.allergens?.length || !item.allergensReviewed) && <div className="menu-item-meta">{item.tags?.length ? <div className="menu-tags">{item.tags.map((tag) => <small key={tag}>{tag}</small>)}</div> : null}<AllergenIcons allergens={item.allergens} reviewed={item.allergensReviewed} /></div>}</article>)}</div>
+                  <div className="menu-items">{category.items.length === 0 && <p className="menu-empty" role="status">{excludedAllergens.length ? "No items match these allergen filters in this category." : "No items available in this category."}</p>}{category.items.map((item) => <article className="menu-item" key={item.name}>{item.image?.url && <ContentImage className="menu-item-image" src={item.image.url} alt={item.image.alternativeText || item.name} loading="lazy" width={480} height={320} sizes="68px" />}<div className="menu-item-title"><h4>{item.name}</h4><span>{item.price}</span></div>{item.description && <p>{item.description}</p>}{Boolean(item.tags?.length || item.allergens?.length || !item.allergensReviewed) && <div className="menu-item-meta">{item.tags?.length ? <div className="menu-tags">{item.tags.map((tag) => <small key={tag}>{tag}</small>)}</div> : null}<AllergenIcons allergens={item.allergens} reviewed={item.allergensReviewed} /></div>}</article>)}</div>
                 </div>
               ))}
             </> : <div className="menu-empty"><small>{selectedLocation.name.toUpperCase()}</small><p>Happy hour details for this restaurant are coming soon.</p></div>}
@@ -723,13 +725,13 @@ export default function HomeClient({ initialLocation, playIntro, initialMenus }:
       </section>
 
       <section className="feature">
-        <div className="feature-image"><img src={homePage.featureImageUrl} alt="A spread of Kitchen Master dishes" /></div>
+        <div className="feature-image"><ContentImage width={1400} height={1000} sizes="(max-width: 700px) 100vw, 58vw" src={homePage.featureImageUrl} alt="A spread of Kitchen Master dishes" /></div>
         <div className="feature-copy"><p className="kicker">{homePage.featureEyebrow}</p><h2>{homePage.featureTitle}<br /><em>{homePage.featureAccent}</em></h2><p>{homePage.featureBody}</p><div>{selectedLocation.reservationUrl&&<a className="button button-light" href={selectedLocation.reservationUrl} target={selectedLocation.reservationUrl.startsWith("http")?"_blank":undefined} rel={selectedLocation.reservationUrl.startsWith("http")?"noreferrer":undefined}>Reserve a table <span>↗</span></a>}<a className="text-link" href={selectedLocation.orderUrl} target="_blank" rel="noreferrer">Order pickup <span>→</span></a></div></div>
       </section>
 
       <section className="events" id="events">
         <div className="events-copy"><p className="kicker dark">{homePage.privateDiningEyebrow}</p><h2>{homePage.privateDiningTitle}<br /><em>{homePage.privateDiningAccent}</em></h2><p>{homePage.privateDiningBody}</p><a className="button button-dark" href={`/pages/private-dining?location=${selectedLocation.id}`}>Plan your event <span>↗</span></a></div>
-        <div className="events-image"><img src={homePage.privateDiningImageUrl} alt="Private dining room at Kitchen Master" /><span>{homePage.privateDiningCaption}</span></div>
+        <div className="events-image"><ContentImage width={1000} height={1000} sizes="(max-width: 700px) 90vw, 50vw" src={homePage.privateDiningImageUrl} alt="Private dining room at Kitchen Master" /><span>{homePage.privateDiningCaption}</span></div>
       </section>
 
       <section className="social-proof" id="reviews" aria-labelledby="social-proof-title">
@@ -740,7 +742,7 @@ export default function HomeClient({ initialLocation, playIntro, initialMenus }:
             <div className="visible-reviews">{locationSocial.reviews.map((review, index) => <article key={`${selectedLocation.id}-${index}`}><div className="review-stars">★★★★★</div><blockquote>“{review.quote}”</blockquote><small>{review.author}</small></article>)}</div>
             <a className="under-link" href={selectedLocation.googleReviewsUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`Kitchen Master ${selectedLocation.address} ${selectedLocation.city}`)}`} target="_blank" rel="noreferrer">VIEW ALL ON GOOGLE <span>↗</span></a>
           </div>
-          <div className="instagram-live"><div className="instagram-live-head"><div><small>LIVE FROM INSTAGRAM</small><strong>{locationSocial.handle}</strong></div><a href={`https://www.instagram.com/${locationSocial.instagram}/`} target="_blank" rel="noreferrer">Follow ↗</a></div><iframe key={locationSocial.instagram} title={`${locationSocial.handle} Instagram feed`} src={`https://www.instagram.com/${locationSocial.instagram}/embed`} loading="lazy" /></div>
+          <div className="instagram-live"><div className="instagram-live-head"><div><small>LIVE FROM INSTAGRAM</small><strong>{locationSocial.handle}</strong></div><a href={`https://www.instagram.com/${locationSocial.instagram}/`} target="_blank" rel="noreferrer">Follow ↗</a></div><InstagramFeed key={locationSocial.instagram} account={locationSocial.instagram} handle={locationSocial.handle} /></div>
         </div>
       </section>
 
