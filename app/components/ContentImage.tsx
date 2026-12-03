@@ -6,5 +6,5 @@ export default function ContentImage(props: Omit<ImageProps, 'src'> & { src?: Im
   if (!props.src) return null;
   const src = typeof props.src === 'string' ? props.src : '';
   const managed = src.startsWith('/') && !src.startsWith('//') || src.startsWith('https://devoted-angel-d525a2a640.media.strapiapp.com/');
-  return <Image {...props} src={props.src} unoptimized={props.unoptimized ?? !managed} />;
+  return <Image {...props} alt={props.alt} src={props.src} unoptimized={props.unoptimized ?? !managed} />;
 }
