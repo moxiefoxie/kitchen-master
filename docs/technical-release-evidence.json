@@ -85,7 +85,7 @@
     "hoursSource": "Google Maps weekly hours directly inspected for each restaurant",
     "retention": "90-day target stored; no automated deletion promised or performed",
     "domainChangeAuthorized": false,
-    "goDaddy": "Signed in as Savannah Witham; Accounts I can access is empty; invitation acceptance pending",
+    "goDaddy": "Products & Domains delegation verified after invitation acceptance; all three domains present. USA/GA DNS management available; Bistro DNS managed by Squarespace.",
     "dns": {
       "kitchenmasterusa.com": {
         "dns": "GoDaddy",
@@ -103,9 +103,14 @@
     "tests": {
       "cmsUnit": 25,
       "cmsSmoke": "passed including idempotent owner update and unpublished draft preservation",
-      "websiteBuild": "passed with Webpack; Turbopack local worker port restricted"
+      "websiteBuild": "passed with Webpack; Turbopack local worker port restricted",
+      "websiteUnit": 17,
+      "websiteSmoke": "passed: five local-only form flows, SEO, routing, validation, outages and cache freshness",
+      "cmsBuild": "passed including complete admin bundle and dependency gate"
     },
     "dompurify": "3.5.1; new advisories fixed, existing upstream baseline unchanged",
-    "realEmailSent": false
+    "realEmailSent": false,
+    "cmsPullRequest": "https://github.com/moxiefoxie/kitchen-master-cms/pull/2",
+    "websitePullRequest": "https://github.com/moxiefoxie/kitchen-master/pull/6"
   }
 }
