@@ -1,3 +1,4 @@
+import ownerInformation from '@/lib/ownerInformation.json';
 import ContentImage from "@/app/components/ContentImage";
 import PageBackground from "@/app/components/PageBackground";
 import SubmissionForm from "@/app/components/SubmissionForm";
@@ -85,6 +86,7 @@ type Location = {
   reservationUrl?: string;
   contactEmail?: string;
   privateDiningEmail?: string;
+  privateDiningCapacity?: string;
   locationStatus?: string;
 };
 
@@ -99,9 +101,9 @@ type PublicContent = {
 const DEFAULT_EMAIL = "savannah@andrewandsavannahconsulting.com";
 
 const FALLBACK_LOCATIONS: Location[] = [
-  { name:"Suwanee",slug:"suwanee",state:"Georgia",address:"3131 Lawrenceville-Suwanee Rd, Ste B5",city:"Suwanee, GA 30024",phone:"470-589-1112",hours:"Tue–Fri 4:30–10 · Sat 11–10 · Sun 12–9:30",orderUrl:"https://order.toasttab.com/online/kitchen-master-bistro-2-3131-lawrenceville-suwanee-rd-b5",reservationUrl:"https://resy.com/cities/suwanee-ga/venues/kitchen-master-suwanee",contactEmail:DEFAULT_EMAIL,privateDiningEmail:DEFAULT_EMAIL,locationStatus:"open" },
-  { name:"Frisco",slug:"frisco",state:"Texas",address:"9285 Preston Rd",city:"Frisco, TX 75033",phone:"469-362-8001",hours:"Mon–Thu 11–2:30, 4:30–9 · Fri–Sat until 9:30",orderUrl:"https://order.toasttab.com/online/kitchen-master-bistro-9285-preston-rd",reservationUrl:"https://resy.com/cities/frisco-tx/venues/kitchen-master-frisco",contactEmail:DEFAULT_EMAIL,privateDiningEmail:DEFAULT_EMAIL,locationStatus:"open" },
-  { name:"Southlake",slug:"southlake",state:"Texas",address:"3311 E State Hwy 114",city:"Southlake, TX 76092",phone:"214-724-5600",hours:"Tue–Thu 11–9 · Fri–Sat 11–10",orderUrl:"https://order.toasttab.com/online/kitchen-master-bistro-southlake-3311-w-state-hwy-114",reservationUrl:"https://resy.com/cities/southlake-tx/venues/kitchen-master-southlake",contactEmail:DEFAULT_EMAIL,privateDiningEmail:DEFAULT_EMAIL,locationStatus:"open" },
+  { ...ownerInformation.suwanee, name:"Suwanee",slug:"suwanee",state:"Georgia",address:"3131 Lawrenceville-Suwanee Rd, Ste B5",city:"Suwanee, GA 30024",phone:"470-589-1112",hours:"Mon closed · Tue–Fri 4:30–10 PM · Sat 11 AM–10 PM · Sun noon–9:30 PM",orderUrl:"https://order.toasttab.com/online/kitchen-master-bistro-2-3131-lawrenceville-suwanee-rd-b5",reservationUrl:"https://resy.com/cities/suwanee-ga/venues/kitchen-master-suwanee",locationStatus:"open" },
+  { ...ownerInformation.frisco, name:"Frisco",slug:"frisco",state:"Texas",address:"9285 Preston Rd",city:"Frisco, TX 75033",phone:"469-362-8001",hours:"Mon–Thu 11 AM–2:30 PM, 4:30–9 PM · Fri 11 AM–2:30 PM, 4:30–9:30 PM · Sat 11 AM–9:30 PM · Sun 11 AM–8:30 PM",orderUrl:"https://order.toasttab.com/online/kitchen-master-bistro-9285-preston-rd",reservationUrl:"https://resy.com/cities/frisco-tx/venues/kitchen-master-frisco",locationStatus:"open" },
+  { ...ownerInformation.southlake, name:"Southlake",slug:"southlake",state:"Texas",address:"3311 E State Hwy 114",city:"Southlake, TX 76092",phone:"214-724-5600",hours:"Mon closed · Tue–Thu 11 AM–9 PM · Fri–Sat 11 AM–10 PM · Sun 11 AM–9 PM",orderUrl:"https://order.toasttab.com/online/kitchen-master-bistro-southlake-3311-w-state-hwy-114",reservationUrl:"https://resy.com/cities/southlake-tx/venues/kitchen-master-southlake",locationStatus:"open" },
   { name:"Midtown Atlanta",slug:"midtown",state:"Georgia",address:"Address to be announced",city:"Atlanta, GA",phone:"Coming soon",hours:"Opening details coming soon",contactEmail:DEFAULT_EMAIL,privateDiningEmail:DEFAULT_EMAIL,locationStatus:"coming-soon" },
 ];
 
@@ -278,7 +280,7 @@ export default async function CmsPage({ params, searchParams }: { params:Promise
         <p className="kicker">{page.heroEyebrow || page.title}{(slug === "contact" || slug === "private-dining") && <> · <InquiryRestaurantText /></>}</p>
         <h1 id="main-content" tabIndex={-1}>{page.heroTitle || page.title}<br/><em>{page.heroAccent}</em></h1>
         {page.heroDescription && <p className="form-page-description">{page.heroDescription}</p>}
-        {(slug === "contact" || slug === "private-dining") && <InquiryRestaurantCard />}
+        {(slug === "contact" || slug === "private-dining") && <InquiryRestaurantCard showCapacity={slug === "private-dining"} />}
       </div>
       <div className="inquiry-panel">
         {query.submitted === "1" ? <section className="inquiry-success"><small>MESSAGE RECEIVED</small><h2>Thank you.</h2><p>{slug === "franchise" ? "Our development team will review your information and follow up when there may be a fit." : `Your message has been sent to the ${selected.name} team.`}</p></section> : <>

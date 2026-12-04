@@ -1,0 +1,63 @@
+{
+  "suwanee": {
+    "name": "Suwanee",
+    "contactEmail": "management@kitchenmasterga.com",
+    "privateDiningEmail": "management@kitchenmasterga.com",
+    "hiringEmail": "management@kitchenmasterga.com",
+    "hiringRoles": [
+      "Server",
+      "Host",
+      "Line Cook",
+      "Prep Cook",
+      "Server Assistant"
+    ],
+    "privateDiningCapacity": "4 private rooms, up to 12 guests each. Rooms can be combined for up to 48 guests.",
+    "legalEntity": "Bionew Kitchen Master LLC",
+    "address": "3131 Lawrenceville-Suwanee Rd, Ste B5",
+    "city": "Suwanee, GA 30024",
+    "phone": "470-589-1112",
+    "privacyEmail": "ian@bionewusa.com",
+    "reservationUrl": "https://resy.com/cities/suwanee-ga/venues/kitchen-master-suwanee",
+    "hours": "Mon closed \u00b7 Tue\u2013Fri 4:30\u201310 PM \u00b7 Sat 11 AM\u201310 PM \u00b7 Sun noon\u20139:30 PM"
+  },
+  "frisco": {
+    "name": "Frisco",
+    "contactEmail": "Kitchenmaster@bionewusa.com",
+    "privateDiningEmail": "Kitchenmaster@bionewusa.com",
+    "hiringEmail": "Kitchenmaster@bionewusa.com",
+    "hiringRoles": [
+      "Server",
+      "Host",
+      "Line Cook",
+      "Dishwasher"
+    ],
+    "privateDiningCapacity": "1 private room for up to 14 guests.",
+    "legalEntity": "Bionew Bistro LLC",
+    "address": "9285 Preston Rd",
+    "city": "Frisco, TX 75033",
+    "phone": "469-362-8001",
+    "privacyEmail": "ian@bionewusa.com",
+    "reservationUrl": "https://resy.com/cities/frisco-tx/venues/kitchen-master-frisco",
+    "hours": "Mon\u2013Thu 11 AM\u20132:30 PM, 4:30\u20139 PM \u00b7 Fri 11 AM\u20132:30 PM, 4:30\u20139:30 PM \u00b7 Sat 11 AM\u20139:30 PM \u00b7 Sun 11 AM\u20138:30 PM"
+  },
+  "southlake": {
+    "name": "Southlake",
+    "contactEmail": "KMSouthlake868@gmail.com",
+    "privateDiningEmail": "KMSouthlake868@gmail.com",
+    "hiringEmail": "KMSouthlake868@gmail.com",
+    "hiringRoles": [
+      "Server",
+      "Host",
+      "Line Cook",
+      "Dishwasher"
+    ],
+    "privateDiningCapacity": "2 private rooms, up to 10 guests each. Rooms can be combined for up to 20 guests.",
+    "legalEntity": "KM Tycoon LLC",
+    "address": "3311 E State Hwy 114",
+    "city": "Southlake, TX 76092",
+    "phone": "214-724-5600",
+    "privacyEmail": "ian@bionewusa.com",
+    "reservationUrl": "https://resy.com/cities/southlake-tx/venues/kitchen-master-southlake",
+    "hours": "Mon closed \u00b7 Tue\u2013Thu 11 AM\u20139 PM \u00b7 Fri\u2013Sat 11 AM\u201310 PM \u00b7 Sun 11 AM\u20139 PM"
+  }
+}

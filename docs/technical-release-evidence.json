@@ -77,5 +77,35 @@
       "Menu and specials content",
       "Owner email/DNS/billing setup"
     ]
+  },
+  "ownerInformationUpdate": {
+    "date": "2026-12-04",
+    "source": "Owner info.docx; user confirmed all-form routing and Suwanee CCs",
+    "status": "implemented; publication pending verification",
+    "hoursSource": "Google Maps weekly hours directly inspected for each restaurant",
+    "retention": "90-day target stored; no automated deletion promised or performed",
+    "domainChangeAuthorized": false,
+    "goDaddy": "Signed in as Savannah Witham; Accounts I can access is empty; invitation acceptance pending",
+    "dns": {
+      "kitchenmasterusa.com": {
+        "dns": "GoDaddy",
+        "mail": "Microsoft 365"
+      },
+      "kitchenmasterga.com": {
+        "dns": "GoDaddy",
+        "mail": "Google"
+      },
+      "kitchenmasterbistro.com": {
+        "dns": "Squarespace",
+        "mail": "no MX returned"
+      }
+    },
+    "tests": {
+      "cmsUnit": 25,
+      "cmsSmoke": "passed including idempotent owner update and unpublished draft preservation",
+      "websiteBuild": "passed with Webpack; Turbopack local worker port restricted"
+    },
+    "dompurify": "3.5.1; new advisories fixed, existing upstream baseline unchanged",
+    "realEmailSent": false
   }
 }

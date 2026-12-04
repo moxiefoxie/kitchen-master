@@ -4,7 +4,7 @@ import { createContext, useContext, useState, type ReactNode } from 'react';
 
 type Restaurant = {
   slug: string; name: string; address: string; city: string;
-  phone?: string; hours?: string; orderUrl?: string; reservationUrl?: string; locationStatus?: string;
+  privateDiningCapacity?: string; phone?: string; hours?: string; orderUrl?: string; reservationUrl?: string; locationStatus?: string;
 };
 const RestaurantContext = createContext<{
   selected: Restaurant; locations: Restaurant[]; select: (slug: string) => void;
@@ -38,11 +38,12 @@ export function InquiryRestaurantSelect({ label = 'Restaurant' }: { label?: stri
   </select></label>;
 }
 
-export function InquiryRestaurantCard() {
+export function InquiryRestaurantCard({ showCapacity = false }: { showCapacity?: boolean }) {
   const { selected } = useInquiryRestaurant()!;
   const phone = selected.phone?.replace(/[^\d+]/g, '');
   return <aside className="page-location-card"><small>YOUR SELECTED RESTAURANT</small><h3>{selected.name}</h3><p>{selected.address}<br/>{selected.city}</p>
     {phone ? <a href={`tel:${phone}`}>{selected.phone}</a> : selected.phone && <p>{selected.phone}</p>}
     {selected.hours && <p>{selected.hours}</p>}
+    {showCapacity && selected.privateDiningCapacity && <p><strong>Private dining</strong><br/>{selected.privateDiningCapacity}</p>}
   </aside>;
 }

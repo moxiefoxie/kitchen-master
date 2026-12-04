@@ -18,7 +18,7 @@ export function serviceTimes(date: Date | string, locationName: string) {
   const calendarDate = typeof date === 'string' ? date : restaurantToday(locationName, date);
   const day = new Date(`${calendarDate}T12:00:00Z`).getUTCDay();
   const location = locationName.toLowerCase();
-  if (location === 'southlake' && (day === 0 || day === 1)) return [];
+  if (location === 'southlake' && day === 1) return [];
   if (location === 'suwanee' && day === 1) return [];
   if (day === 5 || day === 6) return ['5:00 PM', '6:30 PM', '8:00 PM', '9:00 PM'];
   return ['5:00 PM', '6:30 PM', '8:00 PM'];

@@ -1,19 +1,16 @@
-Subject: Kitchen Master website — final items for launch
+Subject: Kitchen Master — last launch items
 
-Hi [Owner Name],
+Hi Ian,
 
-To finish launching the new site at www.kitchenmasterusa.com, I need the following:
+Thanks for the details and GoDaddy invitation. The remaining items are:
 
-• Domain access: The company and person managing kitchenmasterusa.com, plus an account invitation or introduction. Also confirm any other domains you want redirected.
+• A short setup call with you (or your Google admin) to connect the outgoing email account, confirm its From address, and check test delivery. kitchenmasterusa.com currently uses Microsoft 365 for email—please confirm whether those mailboxes must stay active.
+• Account invitations/setup under ian@bionewusa.com for Vercel, Strapi, GitHub and Sentry, plus your payment method for any approved upgrades. Please confirm who should receive billing and technical alerts.
+• Access to the Squarespace DNS for kitchenmasterbistro.com, or an introduction to whoever manages it, plus Google Business Profile/Search Console access.
+• The remaining Frisco food-menu pages and kitchen approval of menus, prices and allergy tags. Please also confirm the ordering links, private-event notice/minimums, holiday-hour exceptions, and whether Midtown should remain “coming soon.”
+• Who will handle the approved 90-day inquiry/application cleanup in the mailboxes, and confirmation that the Suwanee address can be used in the group newsletter footer.
 
-• Email setup: Your email provider/admin, preferred sending and reply-to addresses, and who should receive contact inquiries, private dining requests and job applications for each restaurant. Please include the franchise recipient and someone who can confirm test emails arrive.
-
-• Accounts and billing: The business email that should own Vercel, Strapi, GitHub and Sentry, your monthly hosting budget, and who should receive billing/technical alerts. We can set up ownership and payment together. Please also identify whoever manages Google Business Profiles and Search Console.
-
-• Restaurant sign-off: Confirm addresses, phone numbers, hours/closed days, ordering/reservation links, hiring roles, event capacity/lead time and Midtown opening details. Please have the kitchen approve the menus, prices and allergen information. Specials will stay unchanged for now.
-
-• Business/privacy details: Legal business name, mailing address, privacy-contact email, and approved retention periods for inquiries and job applications—or who can approve those decisions.
-
-Please send what you have and a time for a 45–60 minute setup call. We’ll choose the launch date after final email, backup and domain checks. No need to send passwords or card details; you can enter those directly during setup.
+Once these are settled, we can agree on a launch date. We will leave the domains unchanged until then.
 
 Thanks!
+Savannah

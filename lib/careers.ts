@@ -1,3 +1,4 @@
+import ownerInformation from './ownerInformation.json';
 import { validPreviewToken } from "@/lib/previewToken";
 import { draftMode } from "next/headers";
 import { contentAppliesToLocation } from "@/app/restaurantScope";
@@ -61,8 +62,9 @@ type CmsCareerPage = {
   formConfig?: unknown;
 };
 
-function hiringRoles(value: unknown): string[] {
-  if (!Array.isArray(value)) return [...DEFAULT_HIRING_ROLES];
+function hiringRoles(value: unknown, slug: string): string[] {
+  const fallback = Object.entries(ownerInformation).find(([key]) => key === slug)?.[1].hiringRoles ?? [...DEFAULT_HIRING_ROLES];
+  if (!Array.isArray(value)) return [...fallback];
 
   const roles = value
     .map((role) => {
@@ -74,7 +76,7 @@ function hiringRoles(value: unknown): string[] {
     })
     .filter((role, index, all) => role.length > 0 && all.indexOf(role) === index);
 
-  return roles.length > 0 ? roles : [...DEFAULT_HIRING_ROLES];
+  return roles.length > 0 ? roles : [...fallback];
 }
 
 export async function getCareersLocation(slug: string, fresh = false, preview = false, token?: string): Promise<CareersLocation | null> {
@@ -118,7 +120,7 @@ export async function getCareersLocation(slug: string, fresh = false, preview = 
     orderUrl: typeof location.orderUrl === "string" ? location.orderUrl : undefined,
     reservationUrl: typeof location.reservationUrl === "string" ? location.reservationUrl : undefined,
     hiringEmail: /^\S+@\S+\.\S+$/.test(configuredEmail) ? configuredEmail : undefined,
-    hiringRoles: hiringRoles(location.hiringRoles),
+    hiringRoles: hiringRoles(location.hiringRoles, slug),
     availableLocations: (payload.locations ?? []).flatMap((entry) => typeof entry.name === "string" && typeof entry.slug === "string"
       ? [{ name:entry.name, slug:entry.slug, comingSoon:entry.locationStatus === "coming-soon" }]
       : []),
