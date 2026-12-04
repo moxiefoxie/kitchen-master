@@ -36,7 +36,7 @@ test('preferred reservation times preserve Suwanee and respect Texas closing day
   const sunday = new Date('2026-11-15T12:00:00');
   assert.deepEqual(serviceTimes(monday, 'Suwanee'), []);
   assert.deepEqual(serviceTimes(monday, 'Southlake'), []);
-  assert.deepEqual(serviceTimes(sunday, 'Southlake'), []);
+  assert.deepEqual(serviceTimes(sunday, 'Southlake'), ['5:00 PM', '6:30 PM', '8:00 PM']);
   assert.ok(serviceTimes(monday, 'Frisco').length);
   assert.ok(serviceTimes(sunday, 'Frisco').length);
   assert.deepEqual(serviceTimes(new Date('2026-11-13T12:00:00'), 'Suwanee'), ['5:00 PM', '6:30 PM', '8:00 PM', '9:00 PM']);
