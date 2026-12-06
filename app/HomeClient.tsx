@@ -123,6 +123,10 @@ type RestaurantLocation = {
   lat: number;
   lng: number;
   status: "open" | "coming-soon";
+  comingSoonLabel?: string;
+  comingSoonTitle?: string;
+  comingSoonAccent?: string;
+  comingSoonDescription?: string;
   hours: string;
   orderUrl: string;
   reservationUrl?: string;
@@ -416,6 +420,10 @@ export default function HomeClient({ initialLocation, playIntro, initialMenus }:
           lat: Number(location.latitude),
           lng: Number(location.longitude),
           status: location.locationStatus === "coming-soon" ? "coming-soon" : "open",
+          comingSoonLabel: typeof location.comingSoonLabel === "string" ? location.comingSoonLabel.trim() : undefined,
+          comingSoonTitle: typeof location.comingSoonTitle === "string" ? location.comingSoonTitle.trim() : undefined,
+          comingSoonAccent: typeof location.comingSoonAccent === "string" ? location.comingSoonAccent.trim() : undefined,
+          comingSoonDescription: typeof location.comingSoonDescription === "string" ? location.comingSoonDescription.trim() : undefined,
           hours: String(location.hours ?? ""),
           orderUrl: String(location.orderUrl ?? ""),
           reservationUrl: String(location.reservationUrl ?? ""),
@@ -593,7 +601,7 @@ export default function HomeClient({ initialLocation, playIntro, initialMenus }:
                 setLocationChosen(true);
               }}>
                 <small>{location.state}</small><strong>{location.name}</strong>
-                <span>{location.status === "open" ? "Enter location →" : "Coming soon"}</span>
+                <span>{location.status === "open" ? "Enter location →" : location.comingSoonLabel || "Coming soon"}</span>
               </button>
             ))}
           </div>
@@ -630,7 +638,8 @@ export default function HomeClient({ initialLocation, playIntro, initialMenus }:
         <div className="hero-copy">
           {comingSoon ? <>
             <p className="kicker">Kitchen Master · {selectedLocation.name}</p>
-            <h1 id="main-content" tabIndex={-1}>Coming<br /><em>soon.</em></h1>
+            <h1 id="main-content" tabIndex={-1}>{selectedLocation.comingSoonTitle || "Coming"}<br /><em>{selectedLocation.comingSoonAccent || "soon."}</em></h1>
+            {selectedLocation.comingSoonDescription && <p className="hero-sub">{selectedLocation.comingSoonDescription.replaceAll("{{location}}", selectedLocation.name)}</p>}
           </> : <>
           <p className="kicker">{selectedLocation.heroEyebrow || siteSettings.heroEyebrow}</p>
           <h1 id="main-content" tabIndex={-1}>{selectedLocation.heroTitle || siteSettings.heroTitle}<br /><em>{selectedLocation.heroAccent || siteSettings.heroAccent}</em></h1>
@@ -774,7 +783,7 @@ export default function HomeClient({ initialLocation, playIntro, initialMenus }:
                 {location.status === "open" ? <>
                   <button style={{padding:0,border:0,background:"none",color:"#d06763",fontSize:8,fontWeight:800,letterSpacing:1.3,textTransform:"uppercase",cursor:"pointer"}} aria-label={`Select ${location.name}`} onClick={() => showLocation(location.id)}>Select →</button>
                   <a style={{color:"white",fontSize:8,fontWeight:800,letterSpacing:1.3,textTransform:"uppercase"}} href={`https://maps.google.com/?q=${encodeURIComponent(`${location.address}, ${location.city}`)}`} target="_blank" rel="noreferrer">Directions ↗</a>
-                </> : <span style={{color:"#918a84",fontSize:8,fontWeight:800,letterSpacing:1.3,textTransform:"uppercase"}}>Coming soon</span>}
+                </> : <span style={{color:"#918a84",fontSize:8,fontWeight:800,letterSpacing:1.3,textTransform:"uppercase"}}>{location.comingSoonLabel || "Coming soon"}</span>}
               </div>
             </article>
           ))}
@@ -806,20 +815,20 @@ export default function HomeClient({ initialLocation, playIntro, initialMenus }:
           </> : <>
             <p className="kicker dark" style={{position:"relative",zIndex:2,margin:"0 0 28px",fontSize:10,fontWeight:800,letterSpacing:3,textTransform:"uppercase",color:"#766f67"}}>{activeCampaign?.eyebrow || "Kitchen Master Insiders"}</p>
             <h2 id="campaign-title" style={{position:"relative",zIndex:2,margin:"0 0 24px",maxWidth:560,fontSize:"clamp(48px, 6vw, 72px)",fontWeight:400,lineHeight:.93,letterSpacing:-2}}>{activeCampaign?.title || "Your table has"}<br /><em style={{color:"#882020",fontWeight:400}}>{activeCampaign?.accent || "its advantages."}</em></h2>
-            <p style={{position:"relative",zIndex:2,maxWidth:500,margin:"0 0 28px",color:"#5e5851",font:"18px/1.6 Georgia, serif"}}>{(activeCampaign?.body || "Join for restaurant news, special events, and rewards—with your selected restaurant as your preferred Kitchen Master.").replace("your selected restaurant", selectedLocation.name)}</p>
-            {insiderStatus === "success" ? <div className="campaign-success" role="status" style={{position:"relative",zIndex:2,maxWidth:510,padding:20,border:"1px solid #bdb4a8",background:"#fffdf9",font:"18px Georgia, serif"}}>You’re on the list. Welcome inside.</div> : <form className="insiders-form" style={{position:"relative",zIndex:2,maxWidth:510,display:"flex",flexWrap:"wrap",gap:10}} onSubmit={joinInsiders}>
+            <p style={{position:"relative",zIndex:2,maxWidth:500,margin:"0 0 28px",color:"#5e5851",font:"18px/1.6 Georgia, serif"}}>{(activeCampaign?.body || "Join your selected restaurant’s list for its news, special events, and rewards.").replace("your selected restaurant", selectedLocation.name)}</p>
+            {insiderStatus === "success" && insiderResultLocation === selectedLocation.id ? <div className="campaign-success" role="status" style={{position:"relative",zIndex:2,maxWidth:510,padding:20,border:"1px solid #bdb4a8",background:"#fffdf9",font:"18px Georgia, serif"}}>You’re on the Kitchen Master {selectedLocation.name} list. Welcome inside.</div> : <form className="insiders-form" style={{position:"relative",zIndex:2,maxWidth:510,display:"flex",flexWrap:"wrap",gap:10}} onSubmit={joinInsiders}>
               <label style={{flex:"1 1 240px"}}><span style={{position:"absolute",width:1,height:1,overflow:"hidden"}}>Email address</span><input style={{width:"100%",height:54,padding:"0 18px",border:"1px solid #bdb4a8",background:"#fffdf9",font:"16px Georgia, serif"}} type="email" autoComplete="email" maxLength={320} disabled={insiderStatus === "sending"} value={insiderEmail} onChange={(event) => setInsiderEmail(event.target.value)} placeholder="you@example.com" required /></label>
               <button className="button button-red" style={{height:54,border:0,cursor:"pointer"}} disabled={insiderStatus === "sending"}>{insiderStatus === "sending" ? "Joining…" : (activeCampaign?.buttonLabel || "Join the Insiders")} <span>→</span></button>
               {insiderStatus === "error" && <p role="alert" style={{flexBasis:"100%",color:"#882020"}}>{insiderError}</p>}
               <label className="form-trap" aria-hidden="true">Leave empty<input name="companyWebsite" tabIndex={-1} autoComplete="off" /></label>
-              <p className="signup-privacy">By joining, you agree to receive Kitchen Master emails. Unsubscribe anytime. <a href="/privacy">Privacy notice</a>.</p>
+              <p className="signup-privacy">By joining, you agree to receive emails from Kitchen Master {selectedLocation.name}. Unsubscribe anytime. <a href="/privacy">Privacy notice</a>.</p>
             </form>}
           </>}
         </section>
       </Modal>}
 
       <footer>
-        <div className="footer-top"><div className="footer-brand"><span className="brand-mark">KM</span><h2>KITCHEN<br />MASTER</h2><p>{homePage.footerTagline}</p></div>{locationStates.map((state) => <div className="footer-locations" key={state}><small>{state.toUpperCase()}</small>{locations.filter((location) => location.state === state).map((location) => <button key={location.id} onClick={() => showLocation(location.id)}>{location.name} {location.status === "open" ? <span>→</span> : <em>Coming soon</em>}</button>)}</div>)}<div><small>FOLLOW</small><a href={selectedLocation.instagramUrl || siteSettings.instagramUrl} target="_blank" rel="noreferrer">Instagram ↗</a><a href={selectedLocation.facebookUrl || siteSettings.facebookUrl} target="_blank" rel="noreferrer">Facebook ↗</a></div></div>
+        <div className="footer-top"><div className="footer-brand"><span className="brand-mark">KM</span><h2>KITCHEN<br />MASTER</h2><p>{homePage.footerTagline}</p></div>{locationStates.map((state) => <div className="footer-locations" key={state}><small>{state.toUpperCase()}</small>{locations.filter((location) => location.state === state).map((location) => <button key={location.id} onClick={() => showLocation(location.id)}>{location.name} {location.status === "open" ? <span>→</span> : <em>{location.comingSoonLabel || "Coming soon"}</em>}</button>)}</div>)}<div><small>FOLLOW</small><a href={selectedLocation.instagramUrl || siteSettings.instagramUrl} target="_blank" rel="noreferrer">Instagram ↗</a><a href={selectedLocation.facebookUrl || siteSettings.facebookUrl} target="_blank" rel="noreferrer">Facebook ↗</a></div></div>
         <div className="footer-bottom"><span>{homePage.footerCopyright}</span><span>{selectedLocation.contactEmail || siteSettings.contactEmail}</span><span>{selectedLocation.city}</span><a href="/privacy">Privacy notice</a></div>
       </footer>
       <section className="footer-signup" aria-labelledby="footer-signup-title">

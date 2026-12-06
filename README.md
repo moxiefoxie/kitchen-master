@@ -576,6 +576,30 @@ once. Later owner edits are preserved.
 
 ## Global content and location overrides
 
+### Editing Midtown's coming-soon screen
+
+Open **Content Manager → Location → Midtown Atlanta**. Keep **Location Status**
+set to `coming-soon`, then edit these fields and publish the location:
+
+- **Hero Image** changes the background photo.
+- **Coming Soon Title** changes the first heading line (blank uses “Coming”).
+- **Coming Soon Accent** changes the emphasized second line (blank uses “soon.”).
+- **Coming Soon Description** adds a message below the heading. `{{location}}`
+  inserts the restaurant name; blank hides the message on the homepage.
+- **Coming Soon Label** changes the short label below Midtown in the location
+  chooser, restaurant cards, and homepage footer (blank uses “Coming soon”).
+
+These fields also apply to other locations with `coming-soon` status. The
+regular Hero Title/Accent/Description remain available for when a restaurant
+opens. **Homepage Section → Location Gateway** controls the chooser's shared
+introduction, not Midtown's coming-soon copy.
+
+Deploy the CMS schema and frontend changes for these controls to take effect.
+Published edits can take about 60 seconds to appear; use Strapi Preview to
+review saved drafts.
+
+### Shared content and restaurant overrides
+
 The site uses an inheritance model so editors do not have to duplicate every
 page for every restaurant:
 
