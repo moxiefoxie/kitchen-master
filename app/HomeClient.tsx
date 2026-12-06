@@ -123,6 +123,10 @@ type RestaurantLocation = {
   lat: number;
   lng: number;
   status: "open" | "coming-soon";
+  comingSoonLabel?: string;
+  comingSoonTitle?: string;
+  comingSoonAccent?: string;
+  comingSoonDescription?: string;
   hours: string;
   orderUrl: string;
   reservationUrl?: string;
@@ -416,6 +420,10 @@ export default function HomeClient({ initialLocation, playIntro, initialMenus }:
           lat: Number(location.latitude),
           lng: Number(location.longitude),
           status: location.locationStatus === "coming-soon" ? "coming-soon" : "open",
+          comingSoonLabel: typeof location.comingSoonLabel === "string" ? location.comingSoonLabel.trim() : undefined,
+          comingSoonTitle: typeof location.comingSoonTitle === "string" ? location.comingSoonTitle.trim() : undefined,
+          comingSoonAccent: typeof location.comingSoonAccent === "string" ? location.comingSoonAccent.trim() : undefined,
+          comingSoonDescription: typeof location.comingSoonDescription === "string" ? location.comingSoonDescription.trim() : undefined,
           hours: String(location.hours ?? ""),
           orderUrl: String(location.orderUrl ?? ""),
           reservationUrl: String(location.reservationUrl ?? ""),
@@ -593,7 +601,7 @@ export default function HomeClient({ initialLocation, playIntro, initialMenus }:
                 setLocationChosen(true);
               }}>
                 <small>{location.state}</small><strong>{location.name}</strong>
-                <span>{location.status === "open" ? "Enter location →" : "Coming soon"}</span>
+                <span>{location.status === "open" ? "Enter location →" : location.comingSoonLabel || "Coming soon"}</span>
               </button>
             ))}
           </div>
@@ -630,7 +638,8 @@ export default function HomeClient({ initialLocation, playIntro, initialMenus }:
         <div className="hero-copy">
           {comingSoon ? <>
             <p className="kicker">Kitchen Master · {selectedLocation.name}</p>
-            <h1 id="main-content" tabIndex={-1}>Coming<br /><em>soon.</em></h1>
+            <h1 id="main-content" tabIndex={-1}>{selectedLocation.comingSoonTitle || "Coming"}<br /><em>{selectedLocation.comingSoonAccent || "soon."}</em></h1>
+            {selectedLocation.comingSoonDescription && <p className="hero-sub">{selectedLocation.comingSoonDescription.replaceAll("{{location}}", selectedLocation.name)}</p>}
           </> : <>
           <p className="kicker">{selectedLocation.heroEyebrow || siteSettings.heroEyebrow}</p>
           <h1 id="main-content" tabIndex={-1}>{selectedLocation.heroTitle || siteSettings.heroTitle}<br /><em>{selectedLocation.heroAccent || siteSettings.heroAccent}</em></h1>
@@ -774,7 +783,7 @@ export default function HomeClient({ initialLocation, playIntro, initialMenus }:
                 {location.status === "open" ? <>
                   <button style={{padding:0,border:0,background:"none",color:"#d06763",fontSize:8,fontWeight:800,letterSpacing:1.3,textTransform:"uppercase",cursor:"pointer"}} aria-label={`Select ${location.name}`} onClick={() => showLocation(location.id)}>Select →</button>
                   <a style={{color:"white",fontSize:8,fontWeight:800,letterSpacing:1.3,textTransform:"uppercase"}} href={`https://maps.google.com/?q=${encodeURIComponent(`${location.address}, ${location.city}`)}`} target="_blank" rel="noreferrer">Directions ↗</a>
-                </> : <span style={{color:"#918a84",fontSize:8,fontWeight:800,letterSpacing:1.3,textTransform:"uppercase"}}>Coming soon</span>}
+                </> : <span style={{color:"#918a84",fontSize:8,fontWeight:800,letterSpacing:1.3,textTransform:"uppercase"}}>{location.comingSoonLabel || "Coming soon"}</span>}
               </div>
             </article>
           ))}
@@ -819,7 +828,7 @@ export default function HomeClient({ initialLocation, playIntro, initialMenus }:
       </Modal>}
 
       <footer>
-        <div className="footer-top"><div className="footer-brand"><span className="brand-mark">KM</span><h2>KITCHEN<br />MASTER</h2><p>{homePage.footerTagline}</p></div>{locationStates.map((state) => <div className="footer-locations" key={state}><small>{state.toUpperCase()}</small>{locations.filter((location) => location.state === state).map((location) => <button key={location.id} onClick={() => showLocation(location.id)}>{location.name} {location.status === "open" ? <span>→</span> : <em>Coming soon</em>}</button>)}</div>)}<div><small>FOLLOW</small><a href={selectedLocation.instagramUrl || siteSettings.instagramUrl} target="_blank" rel="noreferrer">Instagram ↗</a><a href={selectedLocation.facebookUrl || siteSettings.facebookUrl} target="_blank" rel="noreferrer">Facebook ↗</a></div></div>
+        <div className="footer-top"><div className="footer-brand"><span className="brand-mark">KM</span><h2>KITCHEN<br />MASTER</h2><p>{homePage.footerTagline}</p></div>{locationStates.map((state) => <div className="footer-locations" key={state}><small>{state.toUpperCase()}</small>{locations.filter((location) => location.state === state).map((location) => <button key={location.id} onClick={() => showLocation(location.id)}>{location.name} {location.status === "open" ? <span>→</span> : <em>{location.comingSoonLabel || "Coming soon"}</em>}</button>)}</div>)}<div><small>FOLLOW</small><a href={selectedLocation.instagramUrl || siteSettings.instagramUrl} target="_blank" rel="noreferrer">Instagram ↗</a><a href={selectedLocation.facebookUrl || siteSettings.facebookUrl} target="_blank" rel="noreferrer">Facebook ↗</a></div></div>
         <div className="footer-bottom"><span>{homePage.footerCopyright}</span><span>{selectedLocation.contactEmail || siteSettings.contactEmail}</span><span>{selectedLocation.city}</span><a href="/privacy">Privacy notice</a></div>
       </footer>
       <section className="footer-signup" aria-labelledby="footer-signup-title">
