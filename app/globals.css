@@ -248,3 +248,9 @@ footer{background:#151311;color:white;padding:80px 6vw 25px}.footer-top{display:
 .cms-page,.seo-location-page{position:relative;isolation:isolate}.page-background{position:absolute;inset:0;z-index:-1;overflow:hidden}.page-background>div{position:absolute;inset:0;background:linear-gradient(90deg,#11100ff2,#11100f88)}
 
 .social-placeholder{min-height:460px;padding:40px 28px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:20px;background:#eee9e1;color:#29231f}.social-placeholder p{max-width:36rem;margin:0;line-height:1.6}.social-placeholder a{font-size:13px;text-decoration:underline}.social-placeholder button{background:#171513;color:white}
+
+/* Keep the image visible until the decorative background video is playing. */
+.hero-media{position:absolute;inset:0;overflow:hidden}
+.hero-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.hero-video-toggle{position:absolute;right:24px;bottom:24px;z-index:3;min-height:44px;padding:10px 16px;border:1px solid #ffffff80;border-radius:3px;background:#171513d9;color:white;font-size:12px;cursor:pointer}
+.hero-video-toggle:focus-visible{outline:3px solid white;outline-offset:4px}

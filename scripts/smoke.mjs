@@ -7,6 +7,9 @@ import { randomBytes } from 'node:crypto';
 const token = randomBytes(24).toString('hex');
 const received = []; let contentReads = 0; let mailFails = false; let contentFails = false; let contentDelay = 0;
 const locations = ['suwanee','frisco','southlake'].map(slug => ({ slug, name:slug[0].toUpperCase()+slug.slice(1),state:slug==='suwanee'?'Georgia':'Texas',address:'1 Test Road',city:'Test, TX 75000',contactEmail:`${slug}@example.test`,privateDiningEmail:`events-${slug}@example.test`,hiringEmail:`jobs-${slug}@example.test`,hiringRoles:['Server'],locationStatus:'open' }));
+locations[1].heroImage={url:'/uploads/fallback.webp',mime:'image/webp'};
+locations[1].heroVideo={url:'/uploads/hero.mp4',mime:'video/mp4'};
+locations.push({...locations[1],slug:'midtown',name:'Midtown',locationStatus:'coming-soon'});
 const payload = { locations, settings:{ contactEmail:'contact@example.test',franchiseEmail:'franchise@example.test' },menuCategories:[{name:'Smoke menu',slug:'smoke',menuType:'food',restaurantScope:'all',locations:[],items:[{name:'Smoke dumpling',price:'10',allergens:[],locations:[]}]}],pages:[{slug:'contact',title:'Contact',pageType:'contact'},{slug:'private-dining',title:'Private Dining',pageType:'private-dining'},{slug:'franchise',title:'Franchise',pageType:'franchise'}],homepageSections:[],happenings:[],campaigns:[],preview:false };
 const cms = createServer(async (req,res) => {
  res.setHeader('content-type','application/json');
@@ -43,6 +46,15 @@ try {
  assert.equal((await submit('/api/insiders/unsubscribe',{token:'invalid'})).status,400);
  assert.equal((await submit('/api/insiders/unsubscribe',{token:'x'.repeat(3000)})).status,413);
  const first=await get('/api/cms');assert.equal(first.status,200);assert.match(first.headers.get('cache-control'),/max-age=60/);const readCount=contentReads;
+ const content=await first.json();
+ for(const slug of ['frisco','midtown']){
+  const location=content.locations.find(row=>row.slug===slug);
+  assert.equal(location.heroVideo.url,`${cmsUrl}/uploads/hero.mp4`);
+  assert.equal(location.heroImage.url,`${cmsUrl}/uploads/fallback.webp`);
+  const html=await (await get(`/locations/${slug}`)).text();
+  assert.ok(html.includes('/uploads/hero.mp4'),`${slug} must receive the video`);
+  assert.ok(html.includes('/uploads/fallback.webp'),`${slug} must retain the image`);
+ }
  for(let n=0;n<3;n++)assert.equal((await get('/api/cms')).status,200);
  assert.equal(contentReads,readCount,'published requests must reuse Next Data Cache');
  const values={name:'Smoke Test',email:'guest@example.test',phone:'5550101234',message:'Synthetic CI test',location:'frisco'};

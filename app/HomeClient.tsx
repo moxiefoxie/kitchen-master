@@ -1,5 +1,6 @@
 "use client";
 import InstagramFeed from "./components/InstagramFeed";
+import HeroMedia from "./components/HeroMedia";
 import ContentImage from "./components/ContentImage";
 import * as Sentry from "@sentry/nextjs";
 
@@ -136,6 +137,7 @@ type RestaurantLocation = {
   heroAccent?: string;
   heroDescription?: string;
   heroImageUrl?: string;
+  heroVideoUrl?: string;
   seoTitle?: string;
   seoDescription?: string;
   instagramUrl?: string;
@@ -432,6 +434,9 @@ export default function HomeClient({ initialLocation, playIntro, initialMenus }:
           heroTitle: location.heroTitle ? String(location.heroTitle) : undefined,
           heroAccent: location.heroAccent ? String(location.heroAccent) : undefined,
           heroDescription: location.heroDescription ? String(location.heroDescription) : undefined,
+          heroVideoUrl: location.heroVideo && typeof location.heroVideo === "object" && "url" in location.heroVideo
+            ? String((location.heroVideo as { url: unknown }).url)
+            : undefined,
           heroImageUrl: location.heroImage && typeof location.heroImage === "object" && "url" in location.heroImage
             ? String((location.heroImage as { url: unknown }).url)
             : undefined,
@@ -633,7 +638,7 @@ export default function HomeClient({ initialLocation, playIntro, initialMenus }:
       </header>
       {!comingSoon && locationChosen && !introPlaying && <AnnouncementBanner item={activeAnnouncement} locationSlug={selectedLocation.id} visible={headerVisible} />}
 
-      <section tabIndex={-1} className="hero" id="top"><ContentImage src={selectedLocation.heroImageUrl || homePage.heroImageUrl || "/images/hero.png"} alt="" fill sizes="100vw" loading="eager" fetchPriority="high" />
+      <section tabIndex={-1} className="hero" id="top"><HeroMedia src={selectedLocation.heroImageUrl || homePage.heroImageUrl || "/images/hero.png"} videoSrc={selectedLocation.heroVideoUrl} />
         <div className="hero-shade" />
         <div className="hero-copy">
           {comingSoon ? <>
