@@ -53,6 +53,7 @@ export async function GET(incomingRequest: Request) {
     const locations = (content?.locations ?? []).map((location: Record<string, unknown>) => ({
       ...location,
       heroImage: absoluteMedia(location.heroImage),
+      heroVideo: absoluteMedia(location.heroVideo),
       gallery: absoluteMedia(location.gallery),
     }));
     const pages = (content?.pages ?? []).map((page: Record<string, unknown>) => absoluteMedia(page));

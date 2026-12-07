@@ -1,4 +1,4 @@
-import ContentImage from './ContentImage';
-export default function PageBackground({ src }: { src: string }) {
-  return <div className="page-background" aria-hidden="true"><ContentImage src={src} alt="" fill sizes="100vw" loading="eager" /><div /></div>;
+import HeroMedia from './HeroMedia';
+export default function PageBackground({ src, videoSrc }: { src: string; videoSrc?: string }) {
+  return <HeroMedia src={src} videoSrc={videoSrc} shaded />;
 }

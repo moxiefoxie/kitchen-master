@@ -576,6 +576,19 @@ once. Later owner edits are preserved.
 
 ## Global content and location overrides
 
+### Location hero videos
+
+In **Content Manager → Location**, select any restaurant and upload an optional
+**Hero Video**. Keep **Hero Image** set as the fallback, then save and publish.
+This applies to both open and coming-soon locations, on the homepage after
+selecting a restaurant and on its `/locations/{slug}` page.
+
+Use a short, compressed MP4 encoded with H.264 for broad browser compatibility.
+The video plays muted, loops, and has a pause/play button. The image stays visible
+while loading, if playback is unavailable, or when the visitor prefers reduced
+motion. Remove the video and publish to return to an image-only hero.
+
+
 ### Editing Midtown's coming-soon screen
 
 Open **Content Manager → Location → Midtown Atlanta**. Keep **Location Status**
