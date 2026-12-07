@@ -252,5 +252,3 @@ footer{background:#151311;color:white;padding:80px 6vw 25px}.footer-top{display:
 /* Keep the image visible until the decorative background video is playing. */
 .hero-media{position:absolute;inset:0;overflow:hidden}
 .hero-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
-.hero-video-toggle{position:absolute;right:24px;bottom:24px;z-index:3;min-height:44px;padding:10px 16px;border:1px solid #ffffff80;border-radius:3px;background:#171513d9;color:white;font-size:12px;cursor:pointer}
-.hero-video-toggle:focus-visible{outline:3px solid white;outline-offset:4px}

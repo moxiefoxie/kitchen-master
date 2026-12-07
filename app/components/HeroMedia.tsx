@@ -25,7 +25,6 @@ function HeroMediaContent({ src, videoSrc, shaded = false }: Props) {
   const video = useRef<HTMLVideoElement>(null);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [playing, setPlaying] = useState(false);
   const enabled = Boolean(videoSrc) && !failed;
 
   useEffect(() => {
@@ -36,25 +35,11 @@ function HeroMediaContent({ src, videoSrc, shaded = false }: Props) {
     return () => { active = false; element.pause(); };
   }, [enabled, videoSrc]);
 
-  function togglePlayback() {
-    const element = video.current;
-    if (!element) return;
-    if (element.paused) element.play().catch(() => setFailed(true));
-    else element.pause();
-  }
-
-  return <>
-    <div className={shaded ? "page-background" : "hero-media"} aria-hidden="true">
+  return <div className={shaded ? "page-background" : "hero-media"} aria-hidden="true">
       <ContentImage src={src} alt="" fill sizes="100vw" loading="eager" fetchPriority="high" />
       {enabled && <video ref={video} className="hero-video" src={videoSrc} muted loop autoPlay playsInline preload="none"
         style={{ opacity: ready ? 1 : 0 }}
-        onPlaying={() => { setReady(true); setPlaying(true); }}
-        onPause={() => setPlaying(false)} onError={() => setFailed(true)} />}
+        onPlaying={() => setReady(true)} onError={() => setFailed(true)} />}
       {shaded && <div />}
-    </div>
-    {enabled && ready && <button type="button" className="hero-video-toggle" onClick={togglePlayback}
-      aria-label={playing ? "Pause background video" : "Play background video"}>
-      {playing ? "Pause video" : "Play video"}
-    </button>}
-  </>;
+    </div>;
 }
