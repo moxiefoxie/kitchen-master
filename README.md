@@ -584,7 +584,7 @@ This applies to both open and coming-soon locations, on the homepage after
 selecting a restaurant and on its `/locations/{slug}` page.
 
 Use a short, compressed MP4 encoded with H.264 for broad browser compatibility.
-The video plays muted, loops, and has a pause/play button. The image stays visible
+The video plays muted and loops without visible playback controls. The image stays visible
 while loading, if playback is unavailable, or when the visitor prefers reduced
 motion. Remove the video and publish to return to an image-only hero.
 
